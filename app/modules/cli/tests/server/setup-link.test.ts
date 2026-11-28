@@ -77,7 +77,7 @@ function bootTwiceRedeemingBetween(): Effect.Effect<FirstBoot, never, CommandLin
 }
 
 it.effect(
-  "cookout serve on a fresh SQLite store with no COOKOUT_ADMIN_TOKEN prints a setup link that makes the first admin, and a second boot prints none",
+  "cookout serve on a fresh SQLite store prints a setup link that makes the first admin, and a second boot prints none",
   () =>
     Effect.gen(function* firstBoot() {
       const seen = yield* bootTwiceRedeemingBetween();
@@ -97,7 +97,7 @@ function linksOfTwoBoots(): Effect.Effect<readonly [string, string, number], nev
       const database = yield* freshDatabasePath;
       const first = yield* startServe({ database, redeemSetupLink: false });
       yield* first.stop;
-      const second = yield* startServe({ database, env: { COOKOUT_ADMIN_TOKEN: "" }, redeemSetupLink: false });
+      const second = yield* startServe({ database, redeemSetupLink: false });
       const [earlier = ""] = setupLinksIn(first.lines);
       const [later = ""] = setupLinksIn(second.lines);
       const stale = yield* redeemedSetup(second.url, earlier, "grace");
@@ -106,25 +106,29 @@ function linksOfTwoBoots(): Effect.Effect<readonly [string, string, number], nev
   );
 }
 
-it.effect(
-  "each boot with no admin, and COOKOUT_ADMIN_TOKEN unset or empty, prints a fresh setup link, and the earlier one stops working",
-  () =>
-    Effect.gen(function* twoBoots() {
-      const [earlier, later, stale] = yield* linksOfTwoBoots();
+it.effect("each boot with no admin prints a fresh setup link, and the earlier one stops working", () =>
+  Effect.gen(function* twoBoots() {
+    const [earlier, later, stale] = yield* linksOfTwoBoots();
 
-      expect([later === earlier, Str.isNonEmpty(later), stale]).toStrictEqual([false, true, NOT_FOUND]);
-    }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
+    expect([later === earlier, Str.isNonEmpty(later), stale]).toStrictEqual([false, true, NOT_FOUND]);
+  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("cookout serve with COOKOUT_ADMIN_TOKEN set prints no setup link", () =>
-  Effect.scoped(
-    Effect.gen(function* tokenSet() {
-      const database = yield* freshDatabasePath;
-      const server = yield* startServe({ database, env: { COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN } });
+it.effect(
+  "cookout serve with the ignored COOKOUT_ADMIN_TOKEN set still prints a setup link on a board with no admin",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* tokenSet() {
+        const database = yield* freshDatabasePath;
+        const server = yield* startServe({
+          database,
+          env: { COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN },
+          redeemSetupLink: false,
+        });
 
-      expect(setupLinksIn(server.lines)).toStrictEqual([]);
-    }),
-  ).pipe(Effect.provide([NodeServices.layer, secretsLive])),
+        expect(setupLinksIn(server.lines)).toStrictEqual([expect.stringContaining(setupLinkWebPath)]);
+      }),
+    ).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
 const isLoginLinkLine = Schema.is(Schema.Struct({ expiresAt: Schema.String, loginLink: Schema.String }));

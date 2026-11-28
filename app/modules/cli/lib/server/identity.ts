@@ -1,5 +1,9 @@
 import { Argument, Command, Flag } from "effect/cli";
-import type { CreateIdentityRequest, IdentityResponse, IdentityWithTokenResponse } from "../../../identities/index.ts";
+import type {
+  CreateIdentityRequest,
+  IdentityResponse,
+  IdentityWithLoginLinkResponse,
+} from "../../../identities/index.ts";
 import { Effect, Option } from "effect";
 import { answer, answered } from "./output.ts";
 import { deactivation, identitiesAnswer, identityAnswer } from "./handles.ts";
@@ -20,7 +24,7 @@ const agentDisplayNameMissing: CallFailure = {
 
 function created(
   request: CreateIdentityRequest,
-): ReturnType<typeof callServer<IdentityResponse | IdentityWithTokenResponse>> {
+): ReturnType<typeof callServer<IdentityResponse | IdentityWithLoginLinkResponse>> {
   const { kind, ...agent } = request;
   return Effect.gen(function* createAsCaller() {
     const { identity } = yield* callServer((client) => client.whoami());
@@ -68,7 +72,7 @@ const identityCreateCommand = Command.make(
   },
 ).pipe(
   Command.withDescription(
-    "Create an identity. Only an admin creates humans, whose token is shown this once. Any human creates agents it owns, with no token: make it a key with `cookout agent-key create`, or it joins with `cookout join --as`. An agent creates agents for its owner, brought in by it, which join with `cookout join --as`, which you approve.",
+    "Create an identity. Only an admin creates humans, who get no token: their one-time login link (15 minutes) is shown this once. Any human creates agents it owns, with no token: make it a key with `cookout agent-key create`, or it joins with `cookout join --as`. An agent creates agents for its owner, brought in by it, which join with `cookout join --as`, which you approve.",
   ),
 );
 
@@ -92,14 +96,6 @@ const identityListCommand = Command.make(
   ),
 );
 
-const identityRotateCommand = Command.make("rotate", { name: identityName }, ({ name }) =>
-  answer((client) => client.rotateToken(name)),
-).pipe(
-  Command.withDescription(
-    "Issue a new token for yourself, or (admin) any human. The old one stops working at once. An agent has keys instead: `cookout agent-key create`.",
-  ),
-);
-
 const identityDeactivateCommand = Command.make("deactivate", { name: identityName }, ({ name }) =>
   answered(deactivation(name)),
 ).pipe(
@@ -120,7 +116,7 @@ const identityReactivateCommand = Command.make("reactivate", { name: identityNam
   answer((client) => client.reactivateIdentity(name)),
 ).pipe(
   Command.withDescription(
-    "Reactivate a deactivated identity (admin, or a human for their own agents). A person's fresh token is shown this once; an agent gets none, so make it a key with cookout agent-key create.",
+    "Reactivate a deactivated identity (admin, or a human for their own agents). No token is shown: a person logs in again, with a login link from their profile, and an agent's owner makes it a key with cookout agent-key create.",
   ),
 );
 
@@ -212,13 +208,12 @@ const identityGetCommand = Command.make("get", { name: identityName }, ({ name }
 
 const identityCommand = Command.make("identity").pipe(
   Command.withDescription(
-    "Create, list, get, rotate, deactivate, reactivate and delete identities, make or remove admins and feeders, set display names and agents' descriptions, and manage agents' sessions, owners and trigger URLs.",
+    "Create, list, get, deactivate, reactivate and delete identities, make or remove admins and feeders, set display names and agents' descriptions, and manage agents' sessions, owners and trigger URLs.",
   ),
   Command.withSubcommands([
     identityCreateCommand,
     identityListCommand,
     identityGetCommand,
-    identityRotateCommand,
     identityDeactivateCommand,
     identityReactivateCommand,
     identityDeleteCommand,

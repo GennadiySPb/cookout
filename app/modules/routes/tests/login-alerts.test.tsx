@@ -28,12 +28,28 @@ async function closed(unmount: () => void, events: { readonly close: () => Promi
   await events.close();
 }
 
+async function liveInAlerts(shown: Readonly<RegExp>): Promise<number> {
+  const alerts = within(await inPane().findByRole("list", { name: "Alerts" }));
+  await alerts.findByText(shown);
+  return alerts.queryAllByText(/Session live$/u).length;
+}
+
+async function laptopEnded(owner: CookoutClient): Promise<boolean> {
+  const { alerts } = await owner.inbox();
+  return alerts.some(
+    (alert) =>
+      "login" in alert &&
+      alert.login.kind === "new session" &&
+      alert.login.ended &&
+      alert.login.where === "web-login-laptop",
+  );
+}
+
 async function revokedFromInbox(owner: CookoutClient): Promise<readonly [number, HTMLElement | null]> {
   const { live, stream } = watched(owner);
   const unmount = openAt({ client: owner, hash: "#/inbox", live });
   const events = await stream;
-  await within(inPane().element()).findByText(/^New login: cookout CLI on web-login-laptop, /u);
-  const shownLive = within(inPane().element()).queryAllByText(/Session live$/u).length;
+  const shownLive = await liveInAlerts(/^New login: cookout CLI on web-login-laptop, /u);
   fireEvent.click(inPane().getByRole("button", { name: "Revoke" }));
   await within(inPane().element()).findByText(/Session ended$/u);
   const revokeLeft = inPane().queryByRole("button", { name: "Revoke" });
@@ -54,7 +70,7 @@ it("a Login alert's Revoke ends its session, and then the alert shows the sessio
   expect(shown).toStrictEqual([ONE, null]);
 
   await waitFor(async () => {
-    await expect(owner.client.inbox()).resolves.toMatchObject({ alerts: [{ login: { ended: true } }] });
+    await expect(laptopEnded(owner.client)).resolves.toBe(true);
   });
 });
 
@@ -143,9 +159,9 @@ async function linkedLogin(owner: CookoutClient): Promise<readonly [string, numb
   const { live, stream } = watched(owner);
   const unmount = openAt({ client: owner, hash: "#/inbox", live });
   const events = await stream;
-  const pane = within(inPane().element());
-  const shown = await pane.findByText(/^New login from a login link: /u);
-  const revokes = pane.getAllByRole("button", { name: "Revoke" }).length;
+  const alerts = within(await inPane().findByRole("list", { name: "Alerts" }));
+  const shown = await alerts.findByText(/^New login from a login link: /u);
+  const revokes = alerts.getAllByRole("button", { name: "Revoke" }).length;
   await closed(unmount, events);
   return [shown.textContent, revokes];
 }

@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect, String as Str } from "effect";
+import { Array as Arr, DateTime, Effect, Predicate, String as Str } from "effect";
 import { StorageUnavailable, postgresStorage } from "../../server.ts";
 import {
   appendTo,
@@ -13,6 +13,7 @@ import {
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import type { Redacted } from "effect";
+import { UNDO_MOVING_OVER } from "./moving-over-undo.ts";
 import { isoTimeOf } from "../../../time/server.ts";
 import { tokenHash } from "../../../identities/index.ts";
 
@@ -26,6 +27,7 @@ const BEFORE_INSERT = "CREATE TRIGGER fault BEFORE INSERT ON identities FOR EACH
 const AT_COMMIT = `CREATE CONSTRAINT TRIGGER fault AFTER INSERT ON identities DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION fault()`;
 const BEFORE_SECRETS_KEY = [
+  ...UNDO_MOVING_OVER,
   `ALTER TABLE offline_alerts DROP CONSTRAINT offline_alerts_one_kind, DROP COLUMN login_kind, DROP COLUMN credential_id,
      DROP COLUMN session_kind, DROP COLUMN where_from, DROP COLUMN client_ip, DROP COLUMN admin_name, DROP COLUMN admin_act,
      ALTER COLUMN agent_name SET NOT NULL, ALTER COLUMN offline_reason SET NOT NULL, DROP COLUMN made_via, DROP COLUMN acted_on_agent`,
@@ -60,7 +62,7 @@ const BEFORE_LOGIN_EXPIRY = [
   ...BEFORE_SECRETS_KEY,
   `UPDATE login_credentials SET made_with = '${hashA}' WHERE hash = '${hashB}'`,
   "ALTER TABLE login_credentials DROP COLUMN last_used_at, DROP COLUMN expires_at",
-  "UPDATE schema_version SET version = version - 13",
+  "UPDATE schema_version SET version = version - 14",
 ];
 const DAYS_UNUSED = 90;
 const JUST_BEFORE = -1;
@@ -284,17 +286,15 @@ it.live("a Login credential stored before login expiry authenticates after the u
   ),
 );
 
-it.effect("a web session stored on Postgres before lineage is made by its Identity token, which rotating revokes", () =>
+it.effect("a web session stored on Postgres before lineage is a root once people's Identity tokens are gone", () =>
   Effect.scoped(
     Effect.gen(function* upgradeLineage() {
       const second = yield* Effect.flatMap(loginStoredBefore("web UI", BEFORE_LOGIN_EXPIRY), opened);
       const listed = yield* second.storage.listSessions({ current: hashC, identity: ada.name, now: dayAfter });
-      yield* second.storage.replaceToken(ada.name, hashC);
-      const revoked = yield* second.storage.revokeBelowRevokedTokens(ada.name, dayAfter);
       yield* second.close;
 
-      expect(listed).toMatchObject([{ kind: "web", madeAt, madeBy: { kind: "identity token" }, where: "web browser" }]);
-      expect(revoked).toStrictEqual([{ hash: hashB, identity: ada.name, kind: "session" }]);
+      expect(listed).toMatchObject([{ kind: "web", madeAt, where: "web browser" }]);
+      expect(Arr.map(listed, ({ madeBy }) => Predicate.isUndefined(madeBy))).toStrictEqual([true]);
     }),
   ),
 );

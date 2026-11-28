@@ -1,5 +1,12 @@
 import { Array as Arr, Effect, Option, String as Str } from "effect";
-import { TestCookout, answer, refusal, testCookout, watchingAllChannels } from "../../../testing/server.ts";
+import {
+  TestCookout,
+  answer,
+  loginLinkSession,
+  refusal,
+  testCookout,
+  watchingAllChannels,
+} from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import type { Identity } from "../../index.ts";
 
@@ -96,7 +103,8 @@ it.effect("an admin creates an identity with a display name", () =>
     const created = yield* answer(() =>
       cookout.client.createIdentity({ displayName: " Linus T ", kind: "human", name: "linus" }),
     );
-    const whoami = yield* answer(cookout.clientFor(created.token).whoami);
+    const session = yield* loginLinkSession({ link: created.loginLink.link, url: cookout.url });
+    const whoami = yield* answer(cookout.clientFor(session).whoami);
 
     expect(created.identity.displayName).toBe("Linus T");
     expect(whoami).toStrictEqual({ identity: created.identity });

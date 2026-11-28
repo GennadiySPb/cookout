@@ -5,9 +5,8 @@ import type {
   IdentityKind,
   IdentityName,
   IdentityResponse,
-  IdentityWithTokenResponse,
+  IdentityWithLoginLinkResponse,
   Owner,
-  TokenHash,
 } from "../../index.ts";
 import { DateTime, Effect, Predicate, Schema, String as Str } from "effect";
 import { IdentityNameSchema, OwnerSchema, SentDescriptionSchema, SentDisplayNameSchema } from "./wire.ts";
@@ -17,7 +16,6 @@ import { Storage } from "../../../storage/server.ts";
 import type { StorageUnavailable } from "../../../storage/server.ts";
 import { identityKinds } from "../../index.ts";
 import { isoTimeOf } from "../../../time/server.ts";
-import { issueToken } from "./auth.ts";
 import { loginLinkFor } from "./login-links.ts";
 
 const humanHasNoOwner = Schema.makeFilter(
@@ -172,10 +170,10 @@ function storedOrRefused(result: "created" | Refused, identity: Identity): Effec
   return Effect.fail(createRefusal(result, identity));
 }
 
-function storeNew(identity: Identity, hash?: TokenHash): Effect.Effect<void, Refusal | StorageUnavailable, Storage> {
+function storeNew(identity: Identity): Effect.Effect<void, Refusal | StorageUnavailable, Storage> {
   return Effect.gen(function* storeNewIdentity() {
     const storage = yield* Storage;
-    const result = yield* storage.createIdentity(identity, hash);
+    const result = yield* storage.createIdentity(identity);
     yield* storedOrRefused(result, identity);
     if (identity.kind === "agent" && Predicate.isNotUndefined(identity.description)) {
       yield* storage.setDescription(identity.name, identity.description);
@@ -184,30 +182,28 @@ function storeNew(identity: Identity, hash?: TokenHash): Effect.Effect<void, Ref
 }
 
 function withLoginLink(
-  created: IdentityWithTokenResponse,
+  identity: Identity,
   origin: string,
-): Effect.Effect<IdentityWithTokenResponse, StorageUnavailable, Storage | Secrets> {
-  return Effect.map(loginLinkFor({ name: created.identity.name, origin }), (loginLink) => ({ ...created, loginLink }));
+): Effect.Effect<IdentityWithLoginLinkResponse, StorageUnavailable, Storage | Secrets> {
+  return Effect.map(loginLinkFor({ name: identity.name, origin }), (loginLink) => ({ identity, loginLink }));
 }
 
 function createIdentity(request: {
   readonly caller: HumanIdentity;
   readonly body: CreateIdentityBody;
   readonly origin: string;
-}): Effect.Effect<IdentityResponse | IdentityWithTokenResponse, Refusal | StorageUnavailable, Storage | Secrets> {
+}): Effect.Effect<IdentityResponse | IdentityWithLoginLinkResponse, Refusal | StorageUnavailable, Storage | Secrets> {
   const { body, caller, origin } = request;
   return Effect.gen(function* createRequestedIdentity() {
     const now = yield* DateTime.now;
     const identity = requested(newIdentity(caller, body, isoTimeOf(now)), body);
     yield* requireMayCreate(caller, identity);
     yield* requireAgentNamed(identity);
+    yield* storeNew(identity);
     if (identity.kind === "agent") {
-      yield* storeNew(identity);
       return { identity };
     }
-    const { token, hash } = yield* issueToken;
-    yield* storeNew(identity, hash);
-    return yield* withLoginLink({ identity, token }, origin);
+    return yield* withLoginLink(identity, origin);
   });
 }
 
@@ -243,11 +239,4 @@ function adminWithoutToken(name: IdentityName): Effect.Effect<void, StorageUnava
   });
 }
 
-export {
-  CreateIdentityRequestSchema,
-  adminWithoutToken,
-  createAgentByAgent,
-  createIdentity,
-  humanAdmin,
-  ownerNotHuman,
-};
+export { CreateIdentityRequestSchema, adminWithoutToken, createAgentByAgent, createIdentity, ownerNotHuman };

@@ -55,26 +55,20 @@ it.effect("the owner of an agent is refused a token rotation, and the agent key 
   }).pipe(Effect.provide(testCookout({ secrets: "live" }))),
 );
 
-it.effect("another human, or the agent itself, is refused with 403 on rotate, sessions, revoke and transfer", () =>
+it.effect("another human is refused with 403 on an agent's sessions, revoke and transfer", () =>
   Effect.gen(function* othersRefused() {
     const cookout = yield* TestCookout;
-    const { aide, grace } = yield* seeded(cookout);
+    const { grace } = yield* seeded(cookout);
     const refused = yield* Effect.all(
       [
-        refusal(() => grace.rotateToken("release-bot")),
         refusal(() => grace.listAgentSessions("release-bot")),
         refusal(() => grace.revokeAgentSession("release-bot")),
-        refusal(() => aide.client.rotateToken("release-bot")),
-        refusal(() => grace.rotateToken("nobody")),
         refusal(() => grace.transferAgent("release-bot", "grace")),
       ],
       ONE_AT_A_TIME,
     );
 
     expect(refused).toMatchObject([
-      { code: "not_owner", status: FORBIDDEN },
-      { code: "not_owner", status: FORBIDDEN },
-      { code: "not_owner", status: FORBIDDEN },
       { code: "not_owner", status: FORBIDDEN },
       { code: "not_owner", status: FORBIDDEN },
       { code: "admin_only", status: FORBIDDEN },

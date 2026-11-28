@@ -1,6 +1,6 @@
 /**
  * The test composition root, importable only from tests. `runDev`,
- * `startDev` (`startProbedDev` with `--probe`, `startDevServing` with `--web` and a built web folder) and `startFakeRoutine` run the dev program's commands (ADR 0079) in process, and `adminSessionOf(dev)` redeems the login link `startDev` printed for the admin's web session (#999). It builds the test
+ * `startDev` (`startProbedDev` with `--probe`, `startDevServing` with `--web` and a built web folder) and `startFakeRoutine` run the dev program's commands (ADR 0079) in process, and `adminSessionOf(dev)` redeems the login link `startDev` printed for the admin's web session (#999), and `loginLinkSession` any login link, such as the one creating a person answers. It builds the test
  * Layers (a cookout on port 0 with memory storage and test secrets, its
  * admin made with no Identity token and logged in by a session from a login link (`adminSession`, and
  * `adminLogsInAgain` for a fresh one after the clock has moved past its expiry), and identities seeded through `Storage`, both storage
@@ -16,6 +16,7 @@
  * Tests run effects with `@effect/vitest`, which provides `TestClock`: a
  * test cookout starts at `testStartTime`, and an agent session token's expiry moves with it.
  * `twoSessions` gives an identity two separate SDK sessions, and
+ * `cliLogIn` runs `cookout login` and approves its code as a given person, and
  * `freshStateFolder`, `agentSessionStateFiles` and `writeAgentSessionStates` make and
  * read a CLI session's agent session state folder. `builtWebFolder` stands in for
  * the Vite build that `cookout serve` serves at `/`. A test cookout comes
@@ -38,7 +39,7 @@
  * from the http module, is a link a test can cut and restore, from another
  * process too, as the browser tests do.
  */
-export { answer, freshToken, refusal } from "./lib/server/calls.ts";
+export { answer, refusal } from "./lib/server/calls.ts";
 export { pastOwnPresence, watchingAllChannels } from "./lib/server/own-presence.ts";
 export { type ChannelFixtureOptions, channelFixture, channelName } from "./lib/server/channels.ts";
 export {
@@ -65,6 +66,7 @@ export { interruptCookout } from "./lib/server/cli-interrupt.ts";
 export {
   type DevProcess,
   adminSessionOf,
+  loginLinkSession,
   startDev,
   startDevServing,
   startFakeRoutine,
@@ -75,7 +77,7 @@ export {
   watchCookoutBinary,
 } from "./lib/server/process.ts";
 export { signalWatchBinary, type StoppedWatch } from "./lib/server/cli-signal.ts";
-export { runCookoutWhile } from "./lib/server/cli-clock.ts";
+export { cliLogIn, runCookoutWhile } from "./lib/server/cli-clock.ts";
 export {
   type FakeWakeSettings,
   type StartedRunner,

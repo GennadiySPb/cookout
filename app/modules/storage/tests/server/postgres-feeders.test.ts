@@ -8,6 +8,7 @@ import {
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import type { Storage } from "../../server.ts";
+import { UNDO_MOVING_OVER } from "./moving-over-undo.ts";
 import { isoTimeOf } from "../../../time/server.ts";
 import { postgresStorage } from "../../server.ts";
 import { tokenHash } from "../../../identities/index.ts";
@@ -18,10 +19,11 @@ const github = identityFixture("github", { owner: "ada" });
 const hashA = tokenHash(Str.repeat(HASH_LENGTH)("a"));
 const hashB = tokenHash(Str.repeat(HASH_LENGTH)("b"));
 const BEFORE_FEEDERS = [
+  ...UNDO_MOVING_OVER,
   "DROP TABLE setup_links",
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",
-  "UPDATE schema_version SET version = version - 3",
+  "UPDATE schema_version SET version = version - 4",
 ];
 
 it.effect("an agent stored on Postgres before feeders is no feeder after the upgrade, and can be made one", () =>
@@ -44,7 +46,11 @@ it.effect("an agent stored on Postgres before feeders is no feeder after the upg
   ),
 );
 
-const BEFORE_SETUP_LINKS = ["DROP TABLE setup_links", "UPDATE schema_version SET version = version - 1"];
+const BEFORE_SETUP_LINKS = [
+  ...UNDO_MOVING_OVER,
+  "DROP TABLE setup_links",
+  "UPDATE schema_version SET version = version - 2",
+];
 const grace = identityFixture("grace", { admin: true, kind: "human" });
 const setupLinkHash = tokenHash("hash:setup");
 

@@ -220,19 +220,21 @@ it.effect("any identity lists every identity with its kind and owner, sorted by 
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("rotating a token issues a new one and the old one gets 401 at once", () =>
-  Effect.gen(function* rotateToken() {
-    const cookout = yield* TestCookout;
-    const agent = yield* cookout.createIdentity("leaky", { credential: "identity token", kind: "human" });
-    const rotated = yield* answer(() => agent.client.rotateToken("leaky"));
-    const oldToken = yield* refusal(agent.client.whoami);
-    const newToken = yield* answer(cookout.clientFor(rotated.token).whoami);
+it.effect(
+  "rotating a person's token is refused 409, pointing at Log out everywhere, and their session keeps working",
+  () =>
+    Effect.gen(function* rotatePersonRefused() {
+      const cookout = yield* TestCookout;
+      const ada = yield* cookout.createIdentity("ada", { kind: "human" });
+      const refused = yield* refusal(() => ada.client.rotateToken("ada"));
+      const still = yield* answer(ada.client.whoami);
+      const logOutEverywhere: unknown = expect.stringContaining("Log out everywhere");
 
-    expect(rotated.identity).toStrictEqual(agent.identity);
-    expect(rotated.token).not.toBe(agent.token);
-    expect(oldToken).toMatchObject({ code: "token_revoked", status: 401 });
-    expect(newToken).toStrictEqual({ identity: agent.identity });
-  }).pipe(Effect.provide(testCookout())),
+      expect({ refused, still }).toMatchObject({
+        refused: { code: "log_out_everywhere_instead", message: logOutEverywhere, status: 409 },
+        still: { identity: ada.identity },
+      });
+    }).pipe(Effect.provide(testCookout())),
 );
 
 it.effect("rotating the token of a missing identity is a 404", () =>
@@ -246,18 +248,16 @@ it.effect("rotating the token of a missing identity is a 404", () =>
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("an agent can't create a human, rotate or deactivate identities (403)", () =>
+it.effect("an agent can't create a human or deactivate identities (403)", () =>
   Effect.gen(function* nonAdmin() {
     const cookout = yield* TestCookout;
     const agent = yield* cookout.createIdentity("agent");
     const created = yield* refusal(() => agent.client.createIdentity({ kind: "human", name: "sneaky" }));
-    const rotated = yield* refusal(() => agent.client.rotateToken("admin"));
     const deactivated = yield* refusal(() => agent.client.deactivateIdentity("admin"));
     const listed = yield* answer(cookout.client.listIdentities);
 
-    expect([created, rotated, deactivated]).toMatchObject([
+    expect([created, deactivated]).toMatchObject([
       { code: "human_only", status: 403 },
-      { code: "not_owner", status: 403 },
       { code: "not_owner", status: 403 },
     ]);
     expect(listed.identities).toMatchObject([{ name: "admin" }, { name: "agent" }]);

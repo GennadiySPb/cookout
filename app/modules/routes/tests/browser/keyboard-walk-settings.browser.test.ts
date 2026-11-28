@@ -92,6 +92,8 @@ function agentSteps(page: Page, agent: string): readonly Step[] {
   ];
 }
 
+const LINK_SESSION = -2;
+
 function sessionSteps(page: Page): readonly Step[] {
   return [
     { focused: field(page, "New agent's name"), keys: "Tab" },
@@ -99,9 +101,13 @@ function sessionSteps(page: Page): readonly Step[] {
     { focused: button(page, "Create"), keys: "Tab" },
     { focused: link(page, "Sessions"), keys: "Tab" },
     ...sectionSteps(page, "Sessions"),
+    { focused: inPane(page).getByRole("button", { exact: true, name: "Revoke" }).nth(LINK_SESSION), keys: "Tab" },
     { focused: inPane(page).getByRole("button", { exact: true, name: "Revoke" }).last(), keys: "Tab" },
     { focused: button(page, "Log out"), keys: "Tab" },
-    { focused: page.getByLabel("Token", { exact: true }), keys: "Enter" },
+    {
+      focused: inPane(page).getByRole("button", { exact: true, name: "💻 Approve from another device" }),
+      keys: "Enter",
+    },
   ];
 }
 

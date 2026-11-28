@@ -39,8 +39,12 @@ function startDevServing(webFolder: string): Started<DevProcess> {
   );
 }
 
+function loginLinkSession(redeemed: { readonly link: string; readonly url: string }): Effect.Effect<string> {
+  return Effect.promise(() => sessionFromLoginLink(redeemed));
+}
+
 function adminSessionOf({ loginLink, url }: Pick<DevProcess, "loginLink" | "url">): Effect.Effect<string> {
-  return Effect.promise(() => sessionFromLoginLink({ link: loginLink, url }));
+  return loginLinkSession({ link: loginLink, url });
 }
 
 const startFakeRoutine: Started<typeof FakeRoutineLine.Type> = Effect.map(
@@ -48,4 +52,12 @@ const startFakeRoutine: Started<typeof FakeRoutineLine.Type> = Effect.map(
   ({ line }) => line,
 );
 
-export { type DevProcess, adminSessionOf, startDev, startDevServing, startFakeRoutine, startProbedDev };
+export {
+  type DevProcess,
+  adminSessionOf,
+  loginLinkSession,
+  startDev,
+  startDevServing,
+  startFakeRoutine,
+  startProbedDev,
+};

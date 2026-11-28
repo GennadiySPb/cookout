@@ -40,8 +40,6 @@ const identityFixture = (name: string, options: IdentityFixtureOptions = {}): Id
   return agentFixture(name, options);
 };
 
-type SeededCredential = "identity token" | "session or agent key";
-
 type CredentialNeeds = Storage | Identities;
 
 type Seeding = Effect.Effect<Token, StorageUnavailable, CredentialNeeds>;
@@ -93,35 +91,12 @@ const credentialOfKind: Record<Identity["kind"], (identity: Identity) => Seeding
   human: sessionFromLoginLink,
 };
 
-function identityToken(identity: Identity): Seeding {
-  return Effect.gen(function* createWithIdentityToken() {
-    const storage = yield* Storage;
-    const { hash, token } = yield* Effect.flatMap(Identities, (identities) => identities.issueToken);
-    yield* Effect.flatMap(storage.createIdentity(identity, hash), createdOrDie);
-    return token;
-  });
-}
-
-function sessionOrAgentKey(identity: Identity): Seeding {
+function seededIdentity(identity: Identity): Seeding {
   return Effect.gen(function* createWithSessionOrKey() {
     const storage = yield* Storage;
     yield* Effect.flatMap(storage.createIdentity(identity), createdOrDie);
     return yield* credentialOfKind[identity.kind](identity);
   });
-}
-
-const seededWith: Record<SeededCredential, (identity: Identity) => Seeding> = {
-  "identity token": identityToken,
-  "session or agent key": sessionOrAgentKey,
-};
-
-interface IdentitySeed {
-  readonly identity: Identity;
-  readonly credential: SeededCredential;
-}
-
-function seededIdentity({ credential, identity }: IdentitySeed): Seeding {
-  return seededWith[credential](identity);
 }
 
 function loggedIn(name: IdentityName): Seeding {
@@ -140,7 +115,6 @@ function adminLoggedIn(name: string): Seeding {
 export {
   type CredentialNeeds,
   type IdentityFixtureOptions,
-  type SeededCredential,
   adminLoggedIn,
   fixtureOwnerName,
   identityFixture,

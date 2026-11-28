@@ -8,7 +8,6 @@ import { IsoTimeSchema } from "../../../time/server.ts";
 import type { SqlDatabase } from "./adapters/sql-database.ts";
 import { isAvatarId } from "../../../avatars/index.ts";
 import { isDescription } from "../../../identities/client.ts";
-import { isFalse } from "./adapters/sql-database.ts";
 import { unreadable } from "./errors.ts";
 
 type FindIdentity = (name: IdentityName) => Identity | undefined;
@@ -122,8 +121,6 @@ function toIdentity(row: typeof IdentityRow.Type): Identity {
 
 const CountRow = Schema.Struct({ count: Schema.Int });
 
-const NONE = 0;
-
 function broughtInByColumn(identity: Identity): IdentityName | null {
   if (identity.kind === "agent") {
     return identity.broughtInBy ?? null;
@@ -152,6 +149,20 @@ function adminColumn(identity: Identity): number {
   return NOT_ADMIN;
 }
 
+interface Keeping {
+  readonly identity: Identity;
+  readonly hash: TokenHash | undefined;
+}
+
+const NO_TOKENS: readonly TokenHash[] = [];
+
+function tokensKeptFor({ hash, identity }: Keeping): readonly TokenHash[] {
+  if (identity.kind === "agent") {
+    return Arr.fromNullishOr(hash);
+  }
+  return NO_TOKENS;
+}
+
 function insertIdentity(db: SqlDatabase): (identity: Identity, hash: TokenHash | undefined) => Fails<void> {
   return (identity, hash) =>
     Effect.andThen(
@@ -167,42 +178,12 @@ function insertIdentity(db: SqlDatabase): (identity: Identity, hash: TokenHash |
         broughtInByColumn(identity),
       ),
       Effect.forEach(
-        Arr.fromNullishOr(hash),
+        tokensKeptFor({ hash, identity }),
         (held) =>
           db.run("INSERT INTO tokens (token_hash, identity_name, revoked) VALUES (?, ?, FALSE)", held, identity.name),
         { concurrency: 1, discard: true },
       ),
     );
-}
-
-function revokeTokensOfName(db: SqlDatabase): (name: IdentityName) => Fails<void> {
-  return (name) =>
-    db.run(`UPDATE tokens SET revoked = TRUE WHERE identity_name = ? AND ${isFalse[db.dialect]("revoked")}`, name);
-}
-
-function setOnlyTokenOf(db: SqlDatabase): (identity: Identity, hash: TokenHash) => Fails<void> {
-  return (identity, hash) =>
-    Effect.gen(function* setOnlyTokenInDatabase() {
-      const existing = yield* counted(db, "SELECT count(*) AS count FROM identities WHERE name = ?", identity.name);
-      if (existing === NONE) {
-        yield* Effect.andThen(
-          db.run("DELETE FROM tokens WHERE token_hash = ?", hash),
-          insertIdentity(db)(identity, hash),
-        );
-        return;
-      }
-      yield* db.run(
-        `UPDATE tokens SET revoked = TRUE WHERE identity_name = ? AND ${isFalse[db.dialect]("revoked")} AND token_hash <> ?`,
-        identity.name,
-        hash,
-      );
-      yield* db.run(
-        `INSERT INTO tokens (token_hash, identity_name, revoked) VALUES (?, ?, FALSE)
-       ON CONFLICT (token_hash) DO UPDATE SET identity_name = excluded.identity_name, revoked = FALSE`,
-        hash,
-        identity.name,
-      );
-    });
 }
 
 export {
@@ -212,7 +193,6 @@ export {
   IdentityRow,
   counted,
   insertIdentity,
-  revokeTokensOfName,
-  setOnlyTokenOf,
   toIdentity,
+  tokensKeptFor,
 };

@@ -12,6 +12,7 @@ import {
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import type { OfflineAlert } from "../../../presence/index.ts";
+import { UNDO_MOVING_OVER } from "./moving-over-undo.ts";
 import { isPublicId } from "../../../logins/index.ts";
 import { postgresStorage } from "../../server.ts";
 import { tokenHash } from "../../../identities/index.ts";
@@ -26,9 +27,10 @@ const backAt = isoTime("2026-01-01T00:05:00.000Z");
 const HASH_LENGTH = 64;
 const SECOND = 2;
 
-const MIGRATIONS_SINCE = 7;
+const MIGRATIONS_SINCE = 8;
 
 const DOWNGRADE_POSTGRES = [
+  ...UNDO_MOVING_OVER,
   "DROP TABLE setup_links",
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",

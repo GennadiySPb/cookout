@@ -98,16 +98,6 @@ function credentialOf(sentWith: SentWith): Option.Option<TokenHash> {
   return sentWith.loginCredential;
 }
 
-function madeWithIdentityToken(sentWith: SentWith, loginCredentials: readonly TokenHash[]): boolean {
-  return (
-    "loginCredential" in sentWith &&
-    Option.match(sentWith.loginCredential, {
-      onNone: () => true,
-      onSome: (hash) => loginCredentials.includes(hash),
-    })
-  );
-}
-
 function sentWithEnded(tokens: EndedTokens): (connection: Connection) => boolean {
   return ({ sentWith }) => {
     if (tokens.kind === "all") {
@@ -119,10 +109,7 @@ function sentWithEnded(tokens: EndedTokens): (connection: Connection) => boolean
     if (tokens.kind === "agent sessions") {
       return sentWith.kind === "agent session";
     }
-    if (tokens.kind === "credentials") {
-      return Option.exists(credentialOf(sentWith), (hash) => tokens.hashes.includes(hash));
-    }
-    return madeWithIdentityToken(sentWith, tokens.loginCredentials);
+    return Option.exists(credentialOf(sentWith), (hash) => tokens.hashes.includes(hash));
   };
 }
 

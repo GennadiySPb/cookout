@@ -31,7 +31,7 @@ const settled: Effect.Effect<void> = TestClock.withLive(Effect.sleep(SETTLE));
 const adaOwnsAQuietAgent: Effect.Effect<Board, never, TestCookout | CommandLineNeeds | Scope.Scope> = Effect.gen(
   function* adaOwnsAnAgent() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
     yield* cookout.createIdentity("ada/scout", { owner: "ada" });
     const folder = yield* freshStateFolder;
     const env = { COOKOUT_STATE_DIR: folder, COOKOUT_TOKEN: ada.token, COOKOUT_URL: cookout.url };
@@ -48,13 +48,17 @@ const lastQuietSecond: Effect.Effect<void> = Effect.andThen(
 it.effect("cookout inbox prints an agent deactivated after 90 days with no activity", () =>
   Effect.gen(function* inboxEntry() {
     const { env } = yield* adaOwnsAQuietAgent;
+    const before = yield* runCookout({ args: ["inbox"], env });
     yield* lastQuietSecond;
     const listed = yield* runCookout({ args: ["inbox"], env });
 
-    expect(listed).toMatchObject({
-      exitCode: EXIT_SUCCESS,
-      stdoutJson: { deactivatedQuietAgents: [{ identity: { name: "ada/scout" }, read: false, text: TEXT }] },
-    });
+    expect([before, listed]).toMatchObject([
+      { exitCode: EXIT_SUCCESS, stdoutJson: { deactivatedQuietAgents: [] } },
+      {
+        exitCode: EXIT_SUCCESS,
+        stdoutJson: { deactivatedQuietAgents: [{ identity: { name: "ada/scout" }, read: false, text: TEXT }] },
+      },
+    ]);
   }).pipe(Effect.provide(services)),
 );
 

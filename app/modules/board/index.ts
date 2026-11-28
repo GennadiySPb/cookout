@@ -118,9 +118,8 @@
  * which a browser answers with the session cookie); no cookie is simply logged out. Its identity is the identities
  * slice's identity of that name once the slice holds one, so an `identity` event for it (a display name or admin flag
  * changed in another tab) changes it at once; until then, the server's answer. On a link back it asks again, keeping
- * whoever is logged in if the server can't be reached. `logIn` swaps a human identity's token for the session cookie
- * (`POST /v1/session`) through a client with that token for the cookout at `url`; a refused login (an agent's token, a bad token)
- * keeps the server's error code to show. `logOut` ends the session on the server (`DELETE /v1/session`, which revokes the
+ * whoever is logged in if the server can't be reached, and a refused check (an ended login) keeps the server's error
+ * code to show. No token is pasted to log in (#917): a person logs in by `webLogin` or a login link. `logOut` ends the session on the server (`DELETE /v1/session`, which revokes the
  * session cookie's credential) and is then logged out; if the server doesn't answer, it asks who is logged in again.
  * `session.webLogin` logs in by approval from another device: `start` starts a web Login request (`startWebLogin`) and
  * shows its code, where to type it (`approvalUrl`) and when it expires, then collects it every 2 s, the CLI's interval

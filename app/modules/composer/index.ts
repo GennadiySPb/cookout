@@ -48,8 +48,7 @@
  * question stays open with the refusal kept as `action`; it closes once the
  * action succeeds, or on `cancel`, which does nothing while it runs and keeps a refusal as `action` until the next ask,
  * so a row can still show it (#278).
- * Each answer goes in the identity list at once, and a fresh token is in its
- * snapshot until `forgetToken` (`copyToken` puts it on the clipboard).
+ * Each answer goes in the identity list at once; a reactivation answers no token (#917).
  * `sendLoginLink` makes a person's one-time login link (#969): the snapshot's `loginLink`, with its expiry, or the
  * refusal, until `forgetLoginLink` (`copyLoginLink` puts it on the clipboard).
  * `identities.creation` creates an agent the caller owns, with no secret (`created` names it); `identities.keys(name)` lists its keys while read (#911): `make` shows a secret in `made` until `forget` or no reader is left, and `askRevoke` then `confirm` revoke one.

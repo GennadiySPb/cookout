@@ -1,5 +1,5 @@
 import type { AgentKeyView, CreateAgentKeyResponse, PublicId, SessionView } from "../../logins/index.ts";
-import type { CookoutClient, Identity, IdentityName, SetTriggerRequest, Token, Trigger } from "../../sdk/index.ts";
+import type { CookoutClient, Identity, IdentityName, SetTriggerRequest, Trigger } from "../../sdk/index.ts";
 import type { Identities, IdentityChange } from "./identities-slice.ts";
 import type { Part } from "./slice.ts";
 import type { SessionsPart } from "./agent-sessions-part.ts";
@@ -57,7 +57,7 @@ interface IdentityCalls {
   readonly listPersonSessions: (name: IdentityName) => Promise<readonly SessionView[]>;
   readonly revokePersonSession: (name: IdentityName, id: PublicId) => Promise<void>;
   readonly deactivate: (name: IdentityName) => Promise<void>;
-  readonly reactivate: (name: IdentityName) => Promise<Token | null>;
+  readonly reactivate: (name: IdentityName) => Promise<void>;
   readonly delete: (name: IdentityName) => Promise<void>;
   readonly transfer: (name: IdentityName, to: string) => Promise<void>;
   readonly countMessages: (name: IdentityName) => Promise<number>;
@@ -132,12 +132,8 @@ function lifeCalls(
       sessions.put(name, []);
     },
     reactivate: async (name) => {
-      const reactivated = await client.reactivateIdentity(name);
-      put(reactivated.identity);
-      if ("token" in reactivated) {
-        return reactivated.token;
-      }
-      return null;
+      const { identity } = await client.reactivateIdentity(name);
+      put(identity);
     },
     setFeeder: async (name, feeder) => {
       const { identity } = await feederCall(client, feeder)(name);

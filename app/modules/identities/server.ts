@@ -1,5 +1,5 @@
 /**
- * Identities on the backend: bearer auth, issuing tokens, the admin identity's token from the setting, `GET /v1/whoami`
+ * Identities on the backend: bearer auth, issuing tokens, `GET /v1/whoami`
  * and the web UI's session cookie. A token is never stored: only its hash, made by `Secrets`, goes into `Storage`.
  */
 import {
@@ -15,17 +15,14 @@ import {
   issueToken,
   requireWebhookCommandRoute,
 } from "./lib/server/auth.ts";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import type { Credentials, IdentityChanges, IssuedToken, Principal } from "./lib/server/auth.ts";
 import type { Gate, Route } from "../http/server.ts";
-import type { IdentityName, Token } from "./index.ts";
 import {
   agentKeyRoutes,
-  humanAdmin,
   identityAdminRoutes,
   loginLinkRoutes,
   loginRoutes,
-  now,
   openLinkRoutes,
   openLoginRoutes,
   responseSchemas,
@@ -128,56 +125,8 @@ export const requireToken: Gate<
     );
   });
 
-/** `COOKOUT_ADMIN_NAME` names an agent, and only a human can be an admin, so the server does not start. */
-export class AdminNameIsAgent extends Schema.TaggedError<AdminNameIsAgent, { readonly brand: unique symbol }>()(
-  "AdminNameIsAgent",
-  { adminName: Schema.String },
-) {}
-
-/** The admin token and the identity it belongs to, from `COOKOUT_ADMIN_TOKEN` and `COOKOUT_ADMIN_NAME`. */
-export interface AdminSettings {
-  readonly adminToken: Token;
-  readonly adminName: IdentityName;
-}
-
 /**
- * Makes `adminToken` the only token of the identity named `adminName` when the setting differs from the one boot last
- * applied, and makes it an admin: it creates a human admin on a store without one, and gives it back its admin flag
- * if another admin removed it. `cookout serve` runs it at every boot with `COOKOUT_ADMIN_TOKEN` and
- * `COOKOUT_ADMIN_NAME` (Matt, 2026-11-23, mattpocock/cookout#85 and #107), so a token lost or leaked stops working,
- * with every session below it (ADR 0153), once the setting changes and the server restarts. With the setting unchanged, a
- * token rotated since and its web sessions survive any number of restarts (ADR 0130). A new name leaves the identity
- * the token belonged to in place, still an admin, with no working token.
- *
- * @param settings The token from `COOKOUT_ADMIN_TOKEN` and the name from `COOKOUT_ADMIN_NAME`.
- * @returns A Layer that sets the token when it is built, and fails with `AdminNameIsAgent` if the name is an agent's.
- */
-export function adminTokenSet(
-  settings: AdminSettings,
-): Layer.Layer<never, StorageUnavailable | AdminNameIsAgent, Storage | Secrets> {
-  const { adminName, adminToken } = settings;
-  return Layer.effectDiscard(
-    Effect.gen(function* setAdminToken() {
-      const secrets = yield* Secrets;
-      const storage = yield* Storage;
-      const existing = yield* storage.findIdentityByName(adminName);
-      if (Option.exists(Option.fromNullishOr(existing), ({ kind }) => kind === "agent")) {
-        return yield* AdminNameIsAgent.make({ adminName });
-      }
-      const hash = yield* secrets.hashToken(adminToken);
-      const admin = yield* humanAdmin(adminName);
-      const applied = yield* storage.applyAdminSetting(admin, hash);
-      yield* Effect.when(
-        Effect.flatMap(now, (at) => storage.revokeBelowRevokedTokens(admin.name, at)),
-        Effect.succeed(applied === "applied"),
-      );
-      return yield* storage.setAdmin(admin.name, true);
-    }),
-  );
-}
-
-/**
- * The identity routes: whoami, web login and logout, create, list and rotate, admins, a person's sessions (ADR 0153)
+ * The identity routes: whoami, web login and logout, create, list, the refused token rotation, admins, a person's sessions (ADR 0153)
  * and an agent's keys (ADR 0157). They need `Caller`, which `requireToken` provides.
  */
 export const identityRoutes: readonly Route<Caller | Storage | Secrets | IdentityChanges>[] = [

@@ -20,6 +20,7 @@ import {
   TRIGGER_SKIPPED_MIGRATION,
 } from "./feature-migrations.ts";
 import { DEACTIVATED_QUIET_AGENTS_MIGRATION, DEACTIVATION_OFFERS_MIGRATION } from "./deactivation-offers-sqlite.ts";
+import { MOVING_OVER_MIGRATION } from "./moving-over.ts";
 import { NUDGES_MIGRATION } from "./nudges-sqlite.ts";
 import { OFFLINE_ALERTS_MIGRATION } from "./offline-alerts.ts";
 import { REACTIONS_MIGRATION } from "./reactions-sqlite.ts";
@@ -266,6 +267,7 @@ const migrations: readonly string[] = [
   "ALTER TABLE identities ADD COLUMN feeder INTEGER NOT NULL DEFAULT 0 CHECK (feeder IN (0, 1));",
   LOGIN_ALERT_AGENT_MIGRATION,
   SETUP_LINKS_MIGRATION,
+  MOVING_OVER_MIGRATION,
 ];
 
 export { migrations };

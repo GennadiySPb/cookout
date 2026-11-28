@@ -102,9 +102,8 @@ async function loggedIn(browser: Browser, { server, token }: Board, theme: Theme
     },
   });
   const page = await context.newPage();
+  await page.request.post("/v1/session", { headers: { authorization: `Bearer ${token}` } });
   await page.goto("/");
-  await page.getByLabel("Token").fill(token);
-  await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("list", { name: "Channels" }).waitFor({ timeout: RENDER_MS });
   await page.close();
   return context;

@@ -7,27 +7,14 @@ import {
   Layer,
   Option,
   Predicate,
-  Redacted,
   Schema,
   String as Str,
 } from "effect";
 import { BoardUrl, boardUrlLayer, domainLayers, openRoutes, routes, triggerCallerLive } from "./route-list.ts";
 import { Command, Flag } from "effect/cli";
-import { CommandFailed, refused } from "./output.ts";
-import type { IdentityName, Token } from "../../../identities/index.ts";
 import type { ServeLayers, ServedStorage } from "./serve-stores.ts";
-import {
-  adminName,
-  adminNameRule,
-  adminToken,
-  adminTokenRule,
-  behindFly,
-  databasePath,
-  host,
-  port,
-  publicUrl,
-} from "../../../config/server.ts";
-import { adminNameIsAgent, adminTokenLayer, announced, storageUnavailable } from "./serve-boot.ts";
+import { announced, retiredAdminSettingWarned, storageUnavailable } from "./serve-boot.ts";
+import { behindFly, databasePath, host, port, publicUrl, retiredAdminSetting } from "../../../config/server.ts";
 import {
   chosenAssetStore,
   otherSecretsKey,
@@ -35,9 +22,8 @@ import {
   secretsSealed,
   servedStorage,
 } from "./serve-stores.ts";
-import { firstAdminName, token } from "../../../identities/index.ts";
-
 import { httpServer, serverUrl } from "../../../http/server.ts";
+import { CommandFailed } from "./output.ts";
 import type { Serving } from "../../../http/server.ts";
 import { requireTokenWithinLimit } from "./gate.ts";
 
@@ -51,16 +37,11 @@ const boardUrlServed = Layer.effectDiscard(
   }),
 );
 
-export const cookoutServer = ({
-  adminName: name = firstAdminName,
-  adminToken: admin,
-  ...serving
-}: Serving & { readonly adminToken?: Token; readonly adminName?: IdentityName }) =>
+export const cookoutServer = (serving: Serving) =>
   Layer.provideMerge(
     boardUrlServed,
     httpServer(serving, { gated: routes, open: openRoutes }, requireTokenWithinLimit),
   ).pipe(
-    Layer.provideMerge(adminTokenLayer({ admin: Option.fromUndefinedOr(admin), adminName: name })),
     Layer.provideMerge(domainLayers),
     Layer.provideMerge(boardUrlLayer(serving.publicUrl ?? "")),
     Layer.provideMerge(secretsSealed),
@@ -72,21 +53,6 @@ function webFolderOf({ webFolder }: ServeLayers): Pick<Serving, "webFolder"> {
     onSome: (folder) => ({ webFolder: folder }),
   });
 }
-
-const invalidAdminToken = { code: "admin_token_invalid", message: adminTokenRule };
-
-const adminTokenOrRefuse = Effect.gen(function* readAdminToken() {
-  const value = yield* adminToken;
-  return Option.map(value, (set) => token(Redacted.value(set)));
-}).pipe(Effect.catchTag("ConfigError", () => refused(invalidAdminToken)));
-
-function adminTokenOf(admin: Option.Option<Token>): { readonly adminToken?: Token } {
-  return Option.match(admin, { onNone: () => ({}), onSome: (set) => ({ adminToken: set }) });
-}
-
-const invalidAdminName = { code: "admin_name_invalid", message: adminNameRule };
-
-const adminNameOrRefuse = adminName.pipe(Effect.catchTag("ConfigError", () => refused(invalidAdminName)));
 
 const isCommandFailed = Schema.is(CommandFailed);
 const lineBreaks = /\s*\n\s*/gv;
@@ -151,22 +117,18 @@ const startOn = Effect.fnUntraced(function* startOnStorage(
   listen: Omit<Serving, "webFolder">,
   { path, served }: { readonly path: string; readonly served: ServedStorage },
 ) {
-  const admin = yield* adminTokenOrRefuse;
   const cipher = yield* secretsCipherOrRefuse;
-  const name = yield* adminNameOrRefuse;
+  yield* Effect.flatMap(Effect.orDie(retiredAdminSetting), retiredAdminSettingWarned);
   const onFly = yield* behindFly;
   const assets = yield* chosenAssetStore(path);
   const stores = Layer.merge(layers.storage({ cipher, setting: served.setting }), assets);
   const server = cookoutServer({
     ...listen,
     ...webFolderOf(layers),
-    ...adminTokenOf(admin),
-    adminName: name,
     behindFly: onFly,
   });
   const services = yield* Layer.build(Layer.provideMerge(server, stores).pipe(Layer.provide(triggerCallerLive))).pipe(
     Effect.catchTags({
-      AdminNameIsAgent: adminNameIsAgent,
       SecretsKeyMismatch: () => otherSecretsKey,
       StorageUnavailable: storageUnavailable(served.redact),
     }),

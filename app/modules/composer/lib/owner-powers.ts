@@ -17,6 +17,17 @@ interface OwnerPowers {
 }
 
 const NONE = 0;
+const ONE = 1;
+
+async function endedOneAtATime(list: IdentityList, name: IdentityName): Promise<void> {
+  const sessions = await list.calls.listPersonSessions(name);
+  await Promise.all(
+    sessions.slice(NONE, ONE).map(async ({ id }) => {
+      await list.calls.revokePersonSession(name, id);
+      await endedOneAtATime(list, name);
+    }),
+  );
+}
 
 function personSessionList(list: IdentityList, name: IdentityName): SessionList {
   return createSessionList({
@@ -25,12 +36,7 @@ function personSessionList(list: IdentityList, name: IdentityName): SessionList 
       return sessions;
     },
     logOutEverywhere: async () => {
-      const sessions = await list.calls.listPersonSessions(name);
-      await Promise.all(
-        sessions.map(async ({ id }) => {
-          await list.calls.revokePersonSession(name, id);
-        }),
-      );
+      await endedOneAtATime(list, name);
     },
     previewLogOutEverywhere: async () => {
       const sessions = await list.calls.listPersonSessions(name);

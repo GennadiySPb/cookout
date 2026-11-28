@@ -9,7 +9,7 @@ import { waitFor } from "@testing-library/react";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
 const NONE = 0;
-const ONE = 1;
+const TWO = 2;
 
 async function noCrop(): Promise<null> {
   await Promise.resolve();
@@ -33,7 +33,7 @@ async function shownSessions(name: IdentityName): Promise<SessionList> {
   const sessions = composer.identities.sessionList(name);
   onTestFinished(sessions.subscribe(vi.fn<() => void>()));
   await waitFor(() => {
-    expect(sessions.snapshot().sessions).toHaveLength(ONE);
+    expect(sessions.snapshot().sessions).toHaveLength(TWO);
   });
   return sessions;
 }
@@ -66,7 +66,7 @@ it("an admin's Log out everywhere on a person's sessions counts them first, then
   const left = await loggedOutEverywhere(sessions);
 
   expect({ asked, left }).toStrictEqual({
-    asked: { kind: "everywhere", willEnd: { agentSessions: NONE, joinCodes: NONE, sessions: ONE } },
+    asked: { kind: "everywhere", willEnd: { agentSessions: NONE, joinCodes: NONE, sessions: TWO } },
     left: [],
   });
   await expect(laptop.whoami()).rejects.toMatchObject({ code: "token_unknown" });

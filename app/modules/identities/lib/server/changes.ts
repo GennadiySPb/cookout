@@ -8,7 +8,6 @@ import type { Scope } from "effect";
 type EndedTokens =
   | { readonly kind: "agent session"; readonly hash: TokenHash }
   | { readonly kind: "agent sessions" }
-  | { readonly kind: "identity tokens"; readonly loginCredentials: readonly TokenHash[] }
   | { readonly kind: "credentials"; readonly hashes: readonly TokenHash[] }
   | { readonly kind: "all" };
 

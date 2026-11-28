@@ -1,5 +1,5 @@
-import { Array as Arr, Effect, Option, Predicate, Schema } from "effect";
-import { IDENTITY_COLUMNS, IdentityRow, toIdentity } from "./identity-row.ts";
+import { Array as Arr, Effect, Option, Schema } from "effect";
+import { IDENTITY_COLUMNS, IdentityRow, toIdentity, tokensKeptFor } from "./identity-row.ts";
 import type { Identity, IdentityName, TokenHash } from "../../../identities/index.ts";
 import type { SqlDatabase, SqlDialect } from "./adapters/sql-database.ts";
 import { PAUSE_SCHEDULES_OF } from "./scheduled-messages.ts";
@@ -105,8 +105,8 @@ function memoryDeactivations({
     const active = reactivated(identity);
     identities.set(identity.name, active);
     revokeTokensOf(identity.name);
-    if (Predicate.isNotUndefined(hash)) {
-      holdToken(identity.name, hash);
+    for (const kept of tokensKeptFor({ hash, identity })) {
+      holdToken(identity.name, kept);
     }
     return { identity: { ...active }, status: "reactivated" };
   }
@@ -160,7 +160,7 @@ function sqlReactivate(db: SqlDatabase, { hash, identity }: Reactivating): Fails
       identity.name,
     );
     yield* Effect.forEach(
-      Arr.fromNullishOr(hash),
+      tokensKeptFor({ hash, identity }),
       (held) =>
         db.run("INSERT INTO tokens (token_hash, identity_name, revoked) VALUES (?, ?, FALSE)", held, identity.name),
       { concurrency: 1, discard: true },

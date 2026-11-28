@@ -8,6 +8,7 @@ import { isOfflineAlert } from "../../../inbox/index.ts";
 
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
+const CONFLICT = 409;
 const HUMAN = { kind: "human" } as const;
 const ADMIN = { admin: true, kind: "human" } as const;
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
@@ -52,13 +53,6 @@ function sessionAt(client: Client, name: string, where: string): Effect.Effect<L
     const { sessions } = yield* answer(() => client.listIdentitySessions(name));
     return yield* Effect.orDie(Effect.fromOption(Arr.findFirst(sessions, (each) => each.where === where)));
   });
-}
-
-function tokenOf(back: object): string {
-  if ("token" in back && typeof back.token === "string") {
-    return back.token;
-  }
-  return expect.unreachable("Reactivating a person answered no token.");
 }
 
 function joinedAgent(cookout: TestCookoutService, owner: Client): Effect.Effect<void> {
@@ -128,9 +122,13 @@ it.effect("an admin deactivating a person alerts them, shown once they are react
     yield* cookout.createIdentity("ada", HUMAN);
     yield* answer(() => matt.client.deactivateIdentity("ada"));
     const back = yield* answer(() => matt.client.reactivateIdentity("ada"));
-    const acts = yield* adminActsOf(cookout.clientFor(tokenOf(back)));
+    const ada = yield* cookout.logsIn("ada");
+    const acts = yield* adminActsOf(ada);
 
-    expect(acts).toStrictEqual([{ act: "deactivated", admin: "matt", kind: "admin act" }]);
+    expect({ acts, answeredToken: "token" in back }).toStrictEqual({
+      acts: [{ act: "deactivated", admin: "matt", kind: "admin act" }],
+      answeredToken: false,
+    });
   }).pipe(Effect.provide(testCookout())),
 );
 
@@ -184,7 +182,7 @@ it.effect("a person who isn't an admin is 403 admin_only on another person's ses
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("an admin can't rotate another identity's token, and a person still rotates their own", () =>
+it.effect("an admin rotating a person's token is pointed at Log out everywhere, and an agent's at agent keys", () =>
   Effect.gen(function* noSecrets() {
     const cookout = yield* TestCookout;
     const matt = yield* cookout.createIdentity("matt", ADMIN);
@@ -194,15 +192,12 @@ it.effect("an admin can't rotate another identity's token, and a person still ro
       [refusal(() => matt.client.rotateToken("ada")), refusal(() => matt.client.rotateToken(AGENT))],
       ONE_AT_A_TIME,
     );
-    const rotated = yield* answer(() => ada.client.rotateToken("ada"));
-    const whoami = yield* answer(() => cookout.clientFor(rotated.token).whoami());
-    const loginLink: unknown = expect.stringContaining("login link");
-    const agentKey: unknown = expect.stringContaining("agent key");
+    const whoami = yield* answer(() => ada.client.whoami());
 
     expect({ refused, whoami: whoami.identity.name }).toMatchObject({
       refused: [
-        { code: "admin_sees_no_secrets", message: loginLink, status: FORBIDDEN },
-        { code: "admin_sees_no_secrets", message: agentKey, status: FORBIDDEN },
+        { code: "log_out_everywhere_instead", status: CONFLICT },
+        { code: "agent_keys_instead", status: CONFLICT },
       ],
       whoami: "ada",
     });

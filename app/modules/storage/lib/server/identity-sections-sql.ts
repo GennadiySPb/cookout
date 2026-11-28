@@ -1,6 +1,6 @@
 import type { IdentitySections } from "./identity-section-types.ts";
 import type { SealingDatabase } from "./sealed-secrets.ts";
-import { sqlAdminSetting } from "./admin-setting.ts";
+import { sqlAdminsAwaitingLoginLinks } from "./moving-over.ts";
 import { sqlAgentKeys } from "./agent-keys-sql.ts";
 import { sqlIdentities } from "./identities.ts";
 import { sqlLineage } from "./credential-lineage-sql.ts";
@@ -13,7 +13,7 @@ function sqlIdentitySections(sealing: SealingDatabase): IdentitySections {
   const { db } = sealing;
   return {
     ...sqlIdentities(db),
-    ...sqlAdminSetting(db),
+    ...sqlAdminsAwaitingLoginLinks(db),
     ...sqlLoginRequests(db),
     ...sqlLoginLinks(db),
     ...sqlReach(sealing),

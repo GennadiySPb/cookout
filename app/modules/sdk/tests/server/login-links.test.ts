@@ -170,7 +170,7 @@ it.effect("creating a person answers a login link that logs them in", () =>
   Effect.gen(function* createdWithLink() {
     const cookout = yield* TestCookout;
     const created = yield* answer(() => cookout.client.createIdentity({ kind: "human", name: "ada" }));
-    const { link } = created.loginLink ?? expect.unreachable("Creating a person answered no login link.");
+    const { link } = created.loginLink;
     const response = yield* redeemed(cookout.url, link);
     const loggedIn = yield* whoamiStatus(cookout.url, cookieOf(response));
     const agent = yield* answer(() =>

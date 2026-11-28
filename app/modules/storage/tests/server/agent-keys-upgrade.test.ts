@@ -24,7 +24,7 @@ const copiedDatabase = Effect.gen(function* copyFixture() {
 }).pipe(Effect.orDie);
 
 it.live(
-  "an agent's live Identity token stored on SQLite before agent keys is its key named legacy, with no expiry, and a person's token is untouched",
+  "an agent's live Identity token stored on SQLite before agent keys is its key named legacy, with no expiry, and a person's token is gone once moving over runs too",
   () =>
     Effect.gen(function* upgradeSqlite() {
       const { storage } = yield* Effect.flatMap(copiedDatabase, (path) =>
@@ -49,7 +49,7 @@ it.live(
 
       expect(seen).toStrictEqual({
         listed: [{ id: true, madeAt: "2026-01-01T00:00:00.000Z", name: "legacy" }],
-        lookups: ["active", "revoked", "active"],
+        lookups: ["active", "revoked", "unknown"],
         theirs: [],
         used: "used",
       });

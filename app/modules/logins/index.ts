@@ -14,7 +14,7 @@ declare const brand: unique symbol;
 const publicIdPattern = /^[0-9a-f]{16}$/u;
 
 interface SessionMadeByView {
-  readonly kind: "web" | "cli" | "identity token";
+  readonly kind: "web" | "cli";
   readonly where?: string;
 }
 

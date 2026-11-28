@@ -37,15 +37,7 @@ export function InboxFeed(props: InboxFeedProps): ReactNode {
         selected={selected}
         unread={state}
       />
-      {state.status === "loaded" && (
-        <InboxEarlier
-          identities={props.notices.identities}
-          me={me}
-          rows={rows}
-          selected={selected}
-          unread={props.unread}
-        />
-      )}
+      {state.status === "loaded" && <InboxEarlier me={me} rows={rows} selected={selected} unread={props.unread} />}
     </Feed>
   );
 }

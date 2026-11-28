@@ -6,6 +6,7 @@ import type { HandLive } from "../../testing/web.ts";
 import { createCookoutClient } from "../../sdk/index.ts";
 import { createLive } from "../../live/index.ts";
 import { handLive } from "../../testing/web.ts";
+import { sessionFromLoginLink } from "../../../../scripts/lib/login-link-session.ts";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
 
 interface Opened {
@@ -31,7 +32,8 @@ function adminClient(): CookoutClient {
 }
 
 async function humanIn(channel: string): Promise<Human> {
-  const { identity, token } = await adminClient().createIdentity({ kind: "human", name: `${channel}-bob` });
+  const { identity, loginLink } = await adminClient().createIdentity({ kind: "human", name: `${channel}-bob` });
+  const token = await sessionFromLoginLink({ link: loginLink.link, url: webTestCookout().url });
   return { client: createCookoutClient({ env: {}, token, url: webTestCookout().url }), name: identity.name };
 }
 

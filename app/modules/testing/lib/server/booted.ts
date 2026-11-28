@@ -106,7 +106,7 @@ function lastEndOn({
 
 interface Restartable {
   readonly first: Booted;
-  readonly running: Ref.Ref<BootedContext>;
+  readonly running: Ref.Ref<Booted>;
   readonly restartServerAfter: (whileDown: Effect.Effect<void>) => Effect.Effect<{ readonly url: string }>;
 }
 
@@ -116,7 +116,7 @@ function restartable(boot: Effect.Effect<Booted, never, Scope.Scope>): Effect.Ef
     const firstScope = yield* Scope.fork(scope);
     const serverScope = yield* Ref.make(firstScope);
     const first = yield* Scope.provide(boot, firstScope);
-    const running = yield* Ref.make(first.server);
+    const running = yield* Ref.make(first);
     function restartServerAfter(whileDown: Effect.Effect<void>): Effect.Effect<{ readonly url: string }> {
       return Effect.gen(function* restartServer() {
         const stopped = yield* Ref.get(serverScope);
@@ -124,9 +124,9 @@ function restartable(boot: Effect.Effect<Booted, never, Scope.Scope>): Effect.Ef
         yield* whileDown;
         const next = yield* Scope.fork(scope);
         yield* Ref.set(serverScope, next);
-        const { server, url } = yield* Scope.provide(boot, next);
-        yield* Ref.set(running, server);
-        return { url };
+        const started = yield* Scope.provide(boot, next);
+        yield* Ref.set(running, started);
+        return { url: started.url };
       });
     }
     return { first, restartServerAfter, running };

@@ -4,7 +4,6 @@ import { IdentityConfirm } from "./identity-confirm.tsx";
 import { LoginLinkShown } from "./login-link-shown.tsx";
 import { ManageButtons } from "./manage-buttons.tsx";
 import type { ReactNode } from "react";
-import { TokenShown } from "./token-shown.tsx";
 import { TransferForm } from "./transfer-form.tsx";
 
 interface ManageActionsProps {
@@ -20,7 +19,6 @@ export function ManageActions(props: ManageActionsProps): ReactNode {
     <>
       <ManageButtons actions={actions} deletable={props.deletable} identity={identity} />
       <IdentityConfirm actions={actions} identity={identity} />
-      <TokenShown actions={actions} />
       {identity.kind === "human" && <LoginLinkShown actions={actions} name={identity.name} />}
       {props.transfer && <TransferForm actions={actions} name={identity.name} />}
     </>

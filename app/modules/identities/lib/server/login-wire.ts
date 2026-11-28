@@ -97,7 +97,7 @@ const SessionKindSchema = Schema.Literals(["web", "cli"]);
 const PublicIdSchema = Schema.String.pipe(Schema.refine(isPublicId, { identifier: "PublicId" }));
 
 const MadeBySchema = Schema.Struct({
-  kind: Schema.Literals(["web", "cli", "identity token"]),
+  kind: SessionKindSchema,
   where: Schema.optionalKey(Schema.String),
 });
 

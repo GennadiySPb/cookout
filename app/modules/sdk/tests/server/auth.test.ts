@@ -81,21 +81,6 @@ it.effect("a server on a store that already has identities makes no new admin", 
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("restarting with the same admin token keeps a token rotated since, and the setting's stays revoked", () =>
-  Effect.gen(function* restartKeepsRotated() {
-    const cookout = yield* TestCookout;
-    const first = yield* cookout.startSecondServerAs("admin");
-    const setting = createCookoutClient({ env: {}, token: first.settingToken, url: first.url });
-    const rotated = yield* answer(() => setting.rotateToken("admin"));
-    const second = yield* cookout.startSecondServerAs("admin");
-    const whoami = yield* answer(createCookoutClient({ env: {}, token: rotated.token, url: second.url }).whoami);
-    const old = yield* refusal(createCookoutClient({ env: {}, token: second.settingToken, url: second.url }).whoami);
-
-    expect(whoami.identity).toMatchObject({ admin: true, name: "admin" });
-    expect(old).toMatchObject({ code: "token_revoked", status: UNAUTHORIZED });
-  }).pipe(Effect.provide(testCookout())),
-);
-
 it.effect("a wrong-method request with no token gets 401", () =>
   Effect.gen(function* wrongMethodNoToken() {
     const cookout = yield* TestCookout;
