@@ -112,4 +112,4 @@ const adminCommand = Command.make("admin").pipe(
   Command.withSubcommands([setupLinkCommand, loginLinkCommand]),
 );
 
-export { adminCommand };
+export { adminCommand, isRefusal };

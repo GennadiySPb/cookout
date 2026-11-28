@@ -94,12 +94,29 @@ function sessionCall(server: ClientConnection, method: "POST" | "DELETE") {
   };
 }
 
-function flagCall(server: ClientConnection, method: "PUT" | "DELETE", path: string) {
-  return async (name: string): Promise<IdentityResponse> => {
+interface NameCall<Answer> {
+  readonly isExpected: (body: unknown) => body is Answer;
+  readonly method: "PUT" | "DELETE" | "POST";
+  readonly path: string;
+}
+
+function nameCall<Answer>(
+  server: ClientConnection,
+  { isExpected, method, path }: NameCall<Answer>,
+): (name: string) => Promise<Answer> {
+  return async (name: string): Promise<Answer> => {
     const params = { name };
-    const answer = await send(server, { isExpected: isIdentityResponse, method, params, path });
+    const answer = await send(server, { isExpected, method, params, path });
     return answer;
   };
+}
+
+function flagCall(
+  server: ClientConnection,
+  method: "PUT" | "DELETE",
+  path: string,
+): (name: string) => Promise<IdentityResponse> {
+  return nameCall(server, { isExpected: isIdentityResponse, method, path });
 }
 
 function feederCalls(server: ClientConnection): FeederCalls<IdentityResponse> {
@@ -173,10 +190,6 @@ function transferAgentCall(server: ClientConnection): IdentityCalls["transferAge
   };
 }
 
-function neverAnswered(_answer: unknown): _answer is never {
-  return false;
-}
-
 function deactivationCalls(server: ClientConnection): Pick<IdentityCalls, "deactivateIdentity" | "reactivateIdentity"> {
   return {
     deactivateIdentity: async (name) => {
@@ -223,6 +236,10 @@ function deletionCalls(server: ClientConnection): IdentityDeletionCalls {
   };
 }
 
+function neverAnswered(_answer: unknown): _answer is never {
+  return false;
+}
+
 function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDeletionCalls {
   return {
     createIdentity: createIdentityCall(server),
@@ -245,15 +262,7 @@ function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDel
     logout: sessionCall(server, "DELETE"),
     makeAdmin: flagCall(server, "PUT", identityAdminPath),
     removeAdmin: flagCall(server, "DELETE", identityAdminPath),
-    rotateToken: async (name) => {
-      const rotated = await send(server, {
-        isExpected: neverAnswered,
-        method: "POST",
-        params: { name },
-        path: identityTokenPath,
-      });
-      return rotated;
-    },
+    rotateToken: nameCall(server, { isExpected: neverAnswered, method: "POST", path: identityTokenPath }),
     setDisplayName: setDisplayNameCall(server),
     transferAgent: transferAgentCall(server),
     whoami: async () => {

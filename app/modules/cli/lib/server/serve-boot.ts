@@ -1,22 +1,18 @@
-import { Console, Effect, Option, Predicate, String as Str } from "effect";
+import { Console, Effect, Function, Option, String as Str } from "effect";
 import { consoleLoginLink, setupLinkFor } from "../../../identities/server.ts";
 import { printLine, refused } from "./output.ts";
 import type { CommandFailed } from "./output.ts";
 import type { IdentityChanges } from "../../../identities/server.ts";
 import type { IdentityName } from "../../../identities/index.ts";
-import type { Refusal } from "../../../http/index.ts";
 import type { Secrets } from "../../../secrets/server.ts";
 import type { ServedStorage } from "./serve-stores.ts";
 import { Storage } from "../../../storage/server.ts";
 import type { StorageUnavailable } from "../../../storage/server.ts";
+import { isRefusal } from "./admin.ts";
 import { serverUrl } from "../../../http/server.ts";
 
 const retiredAdminSettingWarning =
   "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout admin login-link <name>), so unset them.";
-
-function isRefusal(failure: object): failure is Refusal {
-  return Predicate.hasProperty(failure, "status");
-}
 
 function retiredAdminSettingWarned(set: boolean): Effect.Effect<void> {
   return Effect.when(Console.error(retiredAdminSettingWarning), Effect.succeed(set)).pipe(Effect.asVoid);
@@ -58,7 +54,7 @@ function adminLoginLinkPrinted(
   return (name) =>
     consoleLoginLink({ name, origin }).pipe(
       Effect.flatMap(({ expiresAt, link }) => printLine({ admin: name, expiresAt, loginLink: link })),
-      Effect.catchIf(isRefusal, () => Effect.void),
+      Effect.catchIf(isRefusal, Function.constant(Effect.void)),
     );
 }
 
