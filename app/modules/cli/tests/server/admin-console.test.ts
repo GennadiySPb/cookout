@@ -96,3 +96,18 @@ it.effect("a setup link sent with a name already taken is refused, and still mak
     expect([taken, free]).toMatchObject(["identity_exists", grace]);
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
+
+it.effect("cookout admin login-link refuses a COOKOUT_SECRETS_KEY that isn't 32 bytes without showing it", () =>
+  Effect.gen(function* badSecretsKey() {
+    const database = yield* freshDatabasePath;
+    const refused = yield* runAdmin({
+      args: ["login-link", "ada"],
+      database,
+      env: { COOKOUT_SECRETS_KEY: "too-short-to-be-a-key" },
+    });
+
+    expect(refused).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
+    expect(refused.stderrJson).toMatchObject({ error: { code: "secrets_key_invalid" } });
+    expect(refused.stderr).not.toContain("too-short-to-be-a-key");
+  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
+);
