@@ -1,9 +1,9 @@
-import type {
-  CookoutClient,
-  CreateIdentityRequest,
-  IdentityResponse,
-  IdentityWithTokenResponse,
-} from "../../sdk/index.ts";
+import type { CookoutClient, CreateIdentityRequest, Identity, IdentityResponse, Token } from "../../sdk/index.ts";
+
+interface KeyedTestAgent {
+  readonly identity: Identity;
+  readonly token: Token;
+}
 
 interface TestAgentRequest {
   readonly by: CookoutClient;
@@ -17,7 +17,7 @@ interface TestAgentRequest {
 
 type CreatedTestAgent<Request extends TestAgentRequest> = Request extends { readonly broughtIn: true }
   ? IdentityResponse
-  : IdentityWithTokenResponse;
+  : KeyedTestAgent;
 
 const TEST_KEY = "test";
 const BETWEEN_WORDS = /[^\p{L}\p{N}]+/u;
@@ -52,7 +52,7 @@ function keyedAsAsked<Request extends TestAgentRequest>(answer: IdentityResponse
   return "token" in answer;
 }
 
-type TestKey = IdentityWithTokenResponse["token"];
+type TestKey = Token;
 
 async function ownerKey({ by, owner }: TestAgentRequest, name: string): Promise<TestKey> {
   const { identity: creator } = await by.whoami();
@@ -75,7 +75,7 @@ async function testKeyFor(request: TestAgentRequest, name: string): Promise<Test
   return token;
 }
 
-async function keyedAgent(request: TestAgentRequest): Promise<IdentityWithTokenResponse> {
+async function keyedAgent(request: TestAgentRequest): Promise<KeyedTestAgent> {
   const { identity } = await request.by.createIdentity({ ...asked(request), kind: "agent" });
   const token = await testKeyFor(request, identity.name);
   return { identity, token };
@@ -99,4 +99,4 @@ async function createTestAgent<const Request extends TestAgentRequest>(
   );
 }
 
-export { type CreatedTestAgent, type TestAgentRequest, createTestAgent, testAgentDisplayName };
+export { type CreatedTestAgent, type KeyedTestAgent, type TestAgentRequest, createTestAgent, testAgentDisplayName };

@@ -42,7 +42,7 @@ interface IdentityPartsOptions {
 function identityPartsOf({ changed, client, url }: IdentityPartsOptions): IdentityParts {
   const identities = createPart({ changed, client, slice: identitiesSlice });
   const sessions = createSessionsPart({ changed, client });
-  const session = createSessionPart({ changed, client, url });
+  const session = createSessionPart({ changed, client });
   return {
     identities,
     identityCalls: createIdentityCalls({ client, identities, sessions }),

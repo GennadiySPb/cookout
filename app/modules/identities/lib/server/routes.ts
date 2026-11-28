@@ -1,11 +1,11 @@
 import { Array as Arr, Effect, Predicate } from "effect";
-import { Caller, announced, issueToken, requireAdmin, requireOwnerOrAdmin } from "./auth.ts";
+import { Caller, announced, requireAdmin } from "./auth.ts";
 import { CreateIdentityRequestSchema, createAgentByAgent, createIdentity } from "./create.ts";
 import {
   DeactivateIdentityResponseSchema,
   IdentityMessageCountResponseSchema,
   IdentityResponseSchema,
-  IdentityWithTokenResponseSchema,
+  IdentityWithLoginLinkResponseSchema,
   ListIdentitiesQuerySchema,
   ListIdentitiesResponseSchema,
   LoginLinkResponseSchema,
@@ -15,17 +15,16 @@ import type {
   Identity,
   IdentityName,
   IdentityResponse,
-  IdentityWithTokenResponse,
+  IdentityWithLoginLinkResponse,
   ListIdentitiesQuery,
 } from "../../index.ts";
 import type { IdentityChanges, Secrets } from "./auth.ts";
-import type { SetAdminResult, StorageUnavailable } from "../../../storage/server.ts";
 import { identitiesPath, identityAdminPath, identityPath, identityTokenPath, isIdentityName } from "../../index.ts";
 import type { Refusal } from "../../../http/index.ts";
 import type { Route } from "../../../http/server.ts";
+import type { SetAdminResult } from "../../../storage/server.ts";
 import { Storage } from "../../../storage/server.ts";
 import { echoed } from "../../../http/index.ts";
-import { endBelowRotated } from "./cascade.ts";
 import { requestOrigin } from "../../../http/server.ts";
 
 const CONFLICT = 409;
@@ -60,7 +59,7 @@ function shownFor(query: ListIdentitiesQuery, stored: readonly Identity[]): read
   return Arr.filter(stored, (identity) => identity.deactivated !== true);
 }
 
-const withToken = HttpServerResponse.schemaJson(IdentityWithTokenResponseSchema);
+const withLoginLink = HttpServerResponse.schemaJson(IdentityWithLoginLinkResponseSchema);
 
 const withoutToken = HttpServerResponse.schemaJson(IdentityResponseSchema);
 
@@ -72,64 +71,19 @@ function agentKeysInstead(name: IdentityName): Refusal {
   };
 }
 
-function insteadOf(target: Identity): string {
-  if (target.kind === "agent") {
-    return `${target.owner}, its owner, makes it an agent key with cookout agent-key create ${target.name} <key-name>.`;
-  }
-  return `Send ${target.name} a login link from their profile instead.`;
-}
-
-function adminSeesNoSecrets(target: Identity): Refusal {
-  const instead = insteadOf(target);
+function logOutEverywhereInstead(name: IdentityName): Refusal {
   return {
-    code: "admin_sees_no_secrets",
-    message: `Rotating ${target.name}'s token would show you its secret, and an admin never sees one. ${instead}`,
-    status: FORBIDDEN,
+    code: "log_out_everywhere_instead",
+    message: `${name} is a person: a person holds sessions, not a token to rotate. To end every session but this one, use Log out everywhere on your profile, or cookout logout --everywhere.`,
+    status: CONFLICT,
   };
 }
 
-function ownCredentials(caller: Identity, target: Identity): boolean {
-  return caller.name === target.name || (target.kind === "agent" && target.owner === caller.name);
-}
-
-function noSecretShown(caller: Identity, target: Identity | undefined): Effect.Effect<void, Refusal> {
-  if (Predicate.isNotUndefined(target) && !ownCredentials(caller, target)) {
-    return Effect.fail(adminSeesNoSecrets(target));
-  }
-  return Effect.void;
-}
-
-function refusedIfOthers(name: IdentityName): Effect.Effect<void, Refusal | StorageUnavailable, Caller | Storage> {
-  return Effect.gen(function* checkOwnToken() {
-    const caller = yield* Caller;
-    if (caller.name !== name || caller.kind !== "human") {
-      yield* requireOwnerOrAdmin(name);
-    }
-    const storage = yield* Storage;
-    const target = yield* storage.findIdentityByName(name);
-    yield* noSecretShown(caller, target);
-  });
-}
-
-function answeredCreated(created: IdentityResponse | IdentityWithTokenResponse): ReturnType<typeof withToken> {
-  if ("token" in created) {
-    return withToken(created, { status: CREATED });
+function answeredCreated(created: IdentityResponse | IdentityWithLoginLinkResponse): ReturnType<typeof withLoginLink> {
+  if ("loginLink" in created) {
+    return withLoginLink(created, { status: CREATED });
   }
   return withoutToken(created, { status: CREATED });
-}
-
-function isAgent(found: Identity | undefined): boolean {
-  return Predicate.isNotUndefined(found) && found.kind === "agent";
-}
-
-function refusedIfAgent(name: IdentityName): Effect.Effect<void, Refusal | StorageUnavailable, Storage> {
-  return Effect.flatMap(Storage, (storage) => storage.findIdentityByName(name)).pipe(
-    Effect.filterOrFail(
-      (found) => !isAgent(found),
-      () => agentKeysInstead(name),
-    ),
-    Effect.asVoid,
-  );
 }
 
 const createRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
@@ -187,20 +141,19 @@ const getRoute: Route<Storage> = {
   path: identityPath,
 };
 
-const rotateRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
+const rotateRoute: Route<Storage> = {
   handle: (params) =>
-    Effect.gen(function* rotateTokenRoute() {
+    Effect.gen(function* refuseRotation() {
       const name = yield* nameParam(params);
-      yield* refusedIfOthers(name);
-      yield* refusedIfAgent(name);
       const storage = yield* Storage;
-      const { token, hash } = yield* issueToken;
-      const result = yield* storage.replaceToken(name, hash);
-      if (result.status === "not_found") {
+      const found = yield* storage.findIdentityByName(name);
+      if (Predicate.isUndefined(found)) {
         return yield* Effect.fail(identityNotFound(name));
       }
-      yield* endBelowRotated(name);
-      return yield* withToken({ identity: result.identity, token });
+      if (found.kind === "agent") {
+        return yield* Effect.fail(agentKeysInstead(name));
+      }
+      return yield* Effect.fail(logOutEverywhereInstead(name));
     }),
   method: "POST",
   path: identityTokenPath,
@@ -251,7 +204,7 @@ export const responseSchemas = {
   DeactivateIdentityResponse: DeactivateIdentityResponseSchema,
   IdentityMessageCountResponse: IdentityMessageCountResponseSchema,
   IdentityResponse: IdentityResponseSchema,
-  IdentityWithTokenResponse: IdentityWithTokenResponseSchema,
+  IdentityWithLoginLinkResponse: IdentityWithLoginLinkResponseSchema,
   ListIdentitiesResponse: ListIdentitiesResponseSchema,
   LoginLinkResponse: LoginLinkResponseSchema,
 };
@@ -267,7 +220,7 @@ export const identityAdminRoutes: readonly Route<Caller | Storage | Secrets | Id
 
 export { identityNotFound, nameParam };
 export { endBelowDeactivated } from "./cascade.ts";
-export { adminWithoutToken, humanAdmin } from "./create.ts";
+export { adminWithoutToken } from "./create.ts";
 
 export { loginResponseSchemas, loginRoutes, openLoginRoutes } from "./logins.ts";
 export { sessionRoutes } from "./sessions.ts";
@@ -275,4 +228,4 @@ export { loginLinkRoutes } from "./login-links.ts";
 export { consoleLoginLink, loginLinkFor } from "./login-links.ts";
 export { openLinkRoutes, setupLinkFor } from "./setup-link-redeem.ts";
 export { agentKeyRoutes } from "./agent-keys.ts";
-export { AddressLimit, now } from "./login-support.ts";
+export { AddressLimit } from "./login-support.ts";

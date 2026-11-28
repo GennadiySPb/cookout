@@ -184,13 +184,13 @@ it.effect.each(storageLayers)(
         ],
         ONE_AT_A_TIME,
       );
-      const boss = yield* storage.findIdentityByTokenHash(hashA);
+      const boss = yield* storage.findIdentityByName(nameOf("boss"));
 
       expect(answers).toStrictEqual([
         { status: "not_found" },
         { agents: ["grace-bot", "grace/helper"], status: "owns_agents" },
         { status: "last_admin" },
       ]);
-      expect(boss).toMatchObject({ status: "active" });
+      expect(boss).toStrictEqual(identity("boss", { admin: true, kind: "human" }));
     }),
 );

@@ -8,6 +8,7 @@ import {
   testSecretsCipher,
 } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
+import { UNDO_MOVING_OVER } from "./moving-over-undo.ts";
 import { postgresStorage } from "../../server.ts";
 import { tokenHash } from "../../../identities/index.ts";
 
@@ -16,16 +17,17 @@ const [adaToken, triageToken] = [tokenHash(Str.repeat(HASH_LENGTH)("a")), tokenH
 const ada = identityFixture("ada", { kind: "human" });
 const triage = identityFixture("triage", { kind: "agent", owner: "ada" });
 const BEFORE_AGENT_KEYS = [
+  ...UNDO_MOVING_OVER,
   "DROP TABLE setup_links",
   "ALTER TABLE offline_alerts DROP COLUMN acted_on_agent",
   "ALTER TABLE identities DROP COLUMN feeder",
   "DROP TABLE agent_keys",
-  "UPDATE schema_version SET version = version - 4",
+  "UPDATE schema_version SET version = version - 5",
 ];
 const PUBLIC_ID = /^[0-9a-f]{16}$/u;
 
 it.effect(
-  "an agent's live Identity token stored on Postgres before agent keys is its key named legacy, and a person's token is untouched",
+  "an agent's live Identity token stored on Postgres before agent keys is its key named legacy, and a person's token is gone once moving over runs too",
   () =>
     Effect.scoped(
       Effect.gen(function* upgradeAgentKeys() {
@@ -56,7 +58,7 @@ it.effect(
 
         expect(seen).toStrictEqual({
           listed: [{ id: true, madeAt: triage.createdAt, name: "legacy" }],
-          lookups: ["active", "active"],
+          lookups: ["active", "unknown"],
           theirs: [],
           used: "used",
         });

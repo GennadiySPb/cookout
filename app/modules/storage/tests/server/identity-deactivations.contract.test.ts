@@ -93,11 +93,11 @@ it.effect.each(storageLayers)(
       const first = yield* storage.deactivateIdentity(nameOf("boss"));
       const second = yield* storage.deactivateIdentity(nameOf("boss-2"));
       const removed = yield* storage.setAdmin(nameOf("boss-2"), false);
-      const boss2 = yield* storage.findIdentityByTokenHash(hashB);
+      const boss2 = yield* storage.findIdentityByName(nameOf("boss-2"));
 
       expect(first).toMatchObject({ status: "deactivated" });
       expect([second, removed]).toStrictEqual([{ status: "last_admin" }, { status: "last_admin" }]);
-      expect(boss2).toMatchObject({ status: "active" });
+      expect(boss2).toStrictEqual(identity("boss-2", { admin: true, kind: "human" }));
     }),
 );
 
@@ -123,7 +123,7 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): reactivating holds only the new token, even for an agent whose owner is deactivated",
+  "storage contract ($adapter): reactivating an agent holds only its new token, even when its owner is deactivated, and a person none",
   ({ layer }) =>
     Effect.gen(function* reactivate() {
       const { storage } = yield* openStore(layer);
@@ -152,7 +152,7 @@ it.effect.each(storageLayers)(
       expect(tokens).toStrictEqual([
         { status: "revoked" },
         { identity: identity("release-bot"), status: "active" },
-        { identity: MATT, status: "active" },
+        { status: "unknown" },
         { status: "unknown" },
       ]);
     }),

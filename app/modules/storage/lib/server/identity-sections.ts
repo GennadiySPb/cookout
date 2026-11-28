@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import type { MemoryState } from "./memory-state.ts";
 import type { SectionsBesideIdentities } from "./identity-section-types.ts";
-import { memoryAdminSetting } from "./admin-setting.ts";
+import { memoryAdminsAwaitingLoginLinks } from "./moving-over.ts";
 import { memoryAgentKeys } from "./agent-keys-memory.ts";
 import { memoryIdentities } from "./identities.ts";
 import { memoryLoginLinks } from "./links-memory.ts";
@@ -11,10 +11,7 @@ import { memoryReach } from "./reach-sections.ts";
 
 type MemoryIdentitySections = Omit<ReturnType<typeof memoryIdentities>, "tokens"> & SectionsBesideIdentities;
 
-type LineageCalls = Pick<
-  MemoryIdentitySections,
-  "endCredentialsOf" | "logOutEverywhere" | "previewLogOutEverywhere" | "revokeBelowRevokedTokens"
->;
+type LineageCalls = Pick<MemoryIdentitySections, "endCredentialsOf" | "logOutEverywhere" | "previewLogOutEverywhere">;
 
 function memoryLineageCalls(state: MemoryState): LineageCalls {
   return {
@@ -32,11 +29,6 @@ function memoryLineageCalls(state: MemoryState): LineageCalls {
       Effect.andThen(
         state.ensureOpen,
         Effect.sync(() => state.lineage.previewLogOutEverywhere(request)),
-      ),
-    revokeBelowRevokedTokens: (name, now) =>
-      Effect.andThen(
-        state.ensureOpen,
-        Effect.sync(() => state.lineage.revokeBelowRevokedTokens(name, now)),
       ),
   };
 }
@@ -63,7 +55,7 @@ function memoryIdentitySections(state: MemoryState): MemoryIdentitySections {
       open: (work) => Effect.andThen(state.ensureOpen, Effect.sync(work)),
       tokens,
     }),
-    ...memoryAdminSetting(identities),
+    ...memoryAdminsAwaitingLoginLinks(),
     ...loginRequests,
     ...loginLinks,
     ...presence,

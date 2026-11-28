@@ -1,22 +1,10 @@
-import type { AdminSetting, BootAs, StartAs } from "./first-admin.ts";
-import {
-  Array as Arr,
-  ConfigProvider,
-  Context,
-  Effect,
-  Layer,
-  Option,
-  Predicate,
-  Record as Rec,
-  Ref,
-  Scope,
-} from "effect";
+import { Array as Arr, ConfigProvider, Context, Effect, Layer, Predicate, Record as Rec, Ref, Scope } from "effect";
 import type { Booted, HeldAssets, LastEnd, LoggedLine } from "./booted.ts";
 import type { CookoutClient, Identity, Message, Token } from "../../../sdk/index.ts";
-import type { CredentialNeeds, IdentityFixtureOptions, SeededCredential } from "./identities.ts";
+import type { CredentialNeeds, IdentityFixtureOptions } from "./identities.ts";
 import type { NewMessage, StorageUnavailable, StoredDelivery, StoredWebhookCommand } from "../../../storage/server.ts";
-import { adminLoggedInAgain, firstAdminLogIn, settingBoot, settingServing } from "./first-admin.ts";
-import { agedStorageFor, backingServices, newToken, scriptedTriggersIn } from "./backing.ts";
+import { adminLoggedInAgain, firstAdminLogIn, personLoggedIn } from "./first-admin.ts";
+import { agedStorageFor, backingServices, scriptedTriggersIn } from "./backing.ts";
 import { booted, capturedLogs, heldAssetsOn, lastEndOn, liveConnectionsClosedOn, restartable } from "./booted.ts";
 import { currentTime, startTestClock } from "./time.ts";
 import { identityFixture, ownedByAdminUnlessNamed, seededIdentity, testCookoutAdminName } from "./identities.ts";
@@ -38,7 +26,6 @@ export type TestIdentity = {
 
 export type CreateTestIdentityOptions = IdentityFixtureOptions & {
   readonly createdAt?: Identity["createdAt"];
-  readonly credential?: SeededCredential;
 };
 
 export type BootedServer = {
@@ -52,9 +39,9 @@ export type TestCookoutService = {
   readonly clientFor: (token?: string) => CookoutClient;
   readonly createIdentity: (name: string, options?: CreateTestIdentityOptions) => Effect.Effect<TestIdentity>;
   readonly startSecondServer: Effect.Effect<BootedServer>;
-  readonly startSecondServerAs: StartAs;
   readonly restart: Effect.Effect<CookoutClient>;
   readonly adminLogsInAgain: Effect.Effect<CookoutClient>;
+  readonly logsIn: (name: string) => Effect.Effect<CookoutClient>;
   readonly ageLogin: (credential: string, days: number) => Effect.Effect<void>;
 
   readonly liveConnectionsClosed: (name: string) => Effect.Effect<void>;
@@ -149,11 +136,11 @@ const seedIdentity =
   (url: string) =>
   (name: string, options: CreateTestIdentityOptions = {}): Effect.Effect<TestIdentity, never, CredentialNeeds> =>
     Effect.gen(function* seedTestIdentity() {
-      const { createdAt: seededAt, credential = "session or agent key", ...kind } = options;
+      const { createdAt: seededAt, ...kind } = options;
       const createdAt = seededAt ?? (yield* currentTime);
       const identity: Identity = { ...identityFixture(name, ownedByAdminUnlessNamed(kind)), createdAt };
       yield* seedMissingOwner(identity);
-      const token = yield* seededIdentity({ credential, identity });
+      const token = yield* seededIdentity(identity);
       return { client: clientAt(url)(token), identity, token };
     }).pipe(Effect.orDie);
 
@@ -196,7 +183,6 @@ interface Boot {
   readonly triggers: ReturnType<typeof scriptedTriggersIn>;
   readonly logs: Effect.Effect<readonly LoggedLine[]>;
   readonly boot: Effect.Effect<Booted, never, Scope.Scope>;
-  readonly bootAs: BootAs;
 }
 
 function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.Scope> {
@@ -205,14 +191,13 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
     const { ageLogin, storage } = yield* Effect.provideContext(agedStorageFor(options), services);
     const logs = yield* capturedLogs;
     const env = serverEnv(options);
-    const bootWith = (setting: Option.Option<AdminSetting>) =>
+    const boot = Effect.orDie(
       Effect.gen(function* bootServer() {
         const server = cookoutServer({
           behindFly: Predicate.isNotUndefined(options.flyAppName),
           host: "127.0.0.1",
           port: 0,
           publicUrl: options.publicUrl ?? "",
-          ...settingServing(setting),
         });
         return yield* booted(
           server.pipe(
@@ -229,12 +214,10 @@ function bootOn(options: TestCookoutOptions): Effect.Effect<Boot, never, Scope.S
           ServeError: Effect.die,
           StorageUnavailable: Effect.die,
         }),
-      );
-    const boot = Effect.orDie(bootWith(Option.none()));
-    const settingToken = yield* Effect.cached(newToken(services));
-    const bootAs = settingBoot({ bootWith, settingToken });
+      ),
+    );
     const logIn = firstAdminLogIn(services);
-    return { ageLogin, boot, bootAs, logIn, logs: logs.lines, triggers: scriptedTriggersIn(services) };
+    return { ageLogin, boot, logIn, logs: logs.lines, triggers: scriptedTriggersIn(services) };
   });
 }
 
@@ -244,7 +227,7 @@ export const testCookout = (options: TestCookoutOptions = {}): Layer.Layer<TestC
     Effect.gen(function* startTestCookout() {
       yield* startTestClock;
       const scope = yield* Effect.scope;
-      const { ageLogin: aged, boot, bootAs, logIn, logs, triggers } = yield* bootOn(options);
+      const { ageLogin: aged, boot, logIn, logs, triggers } = yield* bootOn(options);
       const { first, restartServerAfter, running } = yield* restartable(boot);
       const adminSession = yield* logIn(first);
       const onFirst = Effect.provideContext(first.server);
@@ -256,10 +239,11 @@ export const testCookout = (options: TestCookoutOptions = {}): Layer.Layer<TestC
         clientFor: clientAt(first.url),
         createIdentity: (name, identityOptions = {}) => onFirst(seedIdentity(first.url)(name, identityOptions)),
         heldAssets: heldAssetsOn(first.server),
-        lastEnd: (name) => Effect.flatMap(Ref.get(running), (server) => lastEndOn({ name, server })),
+        lastEnd: (name) => Effect.flatMap(Ref.get(running), ({ server }) => lastEndOn({ name, server })),
         liveConnectionsClosed: (name) =>
-          Effect.flatMap(Ref.get(running), (server) => liveConnectionsClosedOn({ name, server })),
+          Effect.flatMap(Ref.get(running), ({ server }) => liveConnectionsClosedOn({ name, server })),
         logs,
+        logsIn: (name) => Effect.flatMap(Ref.get(running), (now) => personLoggedIn(now)(name)),
         pendingDeliveries: onFirst(pendingDeliveries),
         restart: Effect.map(restartServerAfter(Effect.void), ({ url }) => clientAt(url)(adminSession)),
         restartServer: restartServerAfter(Effect.void),
@@ -268,7 +252,6 @@ export const testCookout = (options: TestCookoutOptions = {}): Layer.Layer<TestC
         seedLoginAlert: (alert) => onFirst(seedLoginAlert(alert)),
         seedMessage: (message) => onFirst(seedMessage(message)),
         startSecondServer: Effect.map(Scope.provide(boot, scope), ({ url }) => ({ url })),
-        startSecondServerAs: (adminName) => Scope.provide(bootAs(adminName), scope),
         triggers,
         url: first.url,
         webhook: Context.get(first.server, WebhookFake),

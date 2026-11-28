@@ -3,7 +3,7 @@ import type {
   Identity,
   IdentityMessageCountResponse,
   IdentityResponse,
-  IdentityWithTokenResponse,
+  IdentityWithLoginLinkResponse,
   ListIdentitiesQuery,
   ListIdentitiesResponse,
   LoginLinkResponse,
@@ -17,9 +17,7 @@ import {
   isDisplayName,
   isIdentityName,
   isOwner,
-  isToken,
   plainNamePattern,
-  tokenPattern,
 } from "../../index.ts";
 import { IsoTimeSchema } from "../../../time/server.ts";
 import { matchesWire } from "../../../http/index.ts";
@@ -53,10 +51,6 @@ const DescriptionSchema = Schema.String.check(
 ).pipe(Schema.refine(isDescription, { identifier: "Description" }));
 
 const SentDescriptionSchema = Schema.String.pipe(Schema.decodeTo(DescriptionSchema, SchemaTransformation.trim()));
-
-const TokenSchema = Schema.String.check(Schema.isPattern(tokenPattern)).pipe(
-  Schema.refine(isToken, { identifier: "Token" }),
-);
 
 const AvatarSchema = Schema.Struct({
   id: Schema.String.check(Schema.isPattern(avatarIdPattern)).pipe(
@@ -97,12 +91,8 @@ export const LoginLinkResponseSchema = matchesWire<LoginLinkResponse>()(
   Schema.Struct({ expiresAt: IsoTimeSchema, link: Schema.String }),
 );
 
-export const IdentityWithTokenResponseSchema = matchesWire<IdentityWithTokenResponse>()(
-  Schema.Struct({
-    identity: IdentitySchema,
-    loginLink: Schema.optionalKey(LoginLinkResponseSchema),
-    token: TokenSchema,
-  }),
+export const IdentityWithLoginLinkResponseSchema = matchesWire<IdentityWithLoginLinkResponse>()(
+  Schema.Struct({ identity: IdentitySchema, loginLink: LoginLinkResponseSchema }),
 );
 
 export const ListIdentitiesResponseSchema = matchesWire<ListIdentitiesResponse>()(

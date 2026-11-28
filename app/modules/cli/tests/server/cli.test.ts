@@ -26,7 +26,6 @@ const THREE_LINES = 3;
 const RECONNECT_NOTE = 1;
 const verbs: readonly (readonly string[])[] = [
   ["identity", "create", "bot", "--kind", "agent", "--display-name", "Bot"],
-  ["identity", "rotate", "bot"],
   ["channel", "create", "grill", "--description", "Grill it"],
   ["channel", "get", "grill"],
   ["message", "post", "grill", "Is the idle expiry 7 days?", "--data", '{"question":1}'],
@@ -55,7 +54,6 @@ it.effect("every verb passes its arguments and flags to the server and prints th
 
     expect(results).toMatchObject([
       { ...succeeded, stdoutJson: { identity: { kind: "agent", name: "bot", owner: "admin" } } },
-      { exitCode: EXIT_FAILURE, stderrJson: { error: { code: "agent_keys_instead" } } },
       { ...succeeded, stdoutJson: { channel: { description: "Grill it", name: "grill" } } },
       { ...succeeded, stdoutJson: { channel: { name: "grill" } } },
       { ...succeeded, stdoutJson: { message: { data: { question: 1 }, id: 1 } } },

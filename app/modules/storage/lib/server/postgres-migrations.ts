@@ -19,6 +19,7 @@ import {
   POSTGRES_TRIGGER_HEADERS_MIGRATION,
   POSTGRES_TRIGGER_SKIPPED_MIGRATION,
 } from "./feature-migrations.ts";
+import { POSTGRES_MOVING_OVER_MIGRATION } from "./moving-over.ts";
 import { POSTGRES_SCHEDULED_MESSAGES_MIGRATION } from "./scheduled-messages-sqlite.ts";
 import { POSTGRES_SETUP_LINKS_MIGRATION } from "./setup-links.ts";
 
@@ -288,6 +289,7 @@ const postgresMigrations: readonly (readonly string[])[] = [
   ["ALTER TABLE identities ADD COLUMN feeder boolean NOT NULL DEFAULT FALSE"],
   POSTGRES_LOGIN_ALERT_AGENT_MIGRATION,
   POSTGRES_SETUP_LINKS_MIGRATION,
+  POSTGRES_MOVING_OVER_MIGRATION,
 ];
 
 export { postgresMigrations };

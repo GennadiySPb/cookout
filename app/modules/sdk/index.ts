@@ -40,7 +40,6 @@ import type {
 import type {
   DeactivateIdentityResponse,
   IdentityResponse,
-  IdentityWithTokenResponse,
   ListIdentitiesQuery,
   ListIdentitiesResponse,
 } from "../identities/index.ts";
@@ -78,7 +77,7 @@ export type CookoutClientOptions = {
   /** The server's base URL, such as `https://cookout.example.com`. Default: `COOKOUT_URL`. */
   readonly url?: string;
   /**
-   * The bearer token: an Identity token, or the agent session token `join` answered, to act as the agent for that
+   * The bearer token: a session, an agent key, or the agent session token `join` answered, to act as the agent for that
    * session. Default: `COOKOUT_TOKEN`, else `COOKOUT_SESSION`; inside a harness, `COOKOUT_SESSION` first. Not
    * needed for the health check.
    */
@@ -99,19 +98,18 @@ export type CookoutClient = CallGroups &
     /** `GET /v1/whoami`: the identity behind this client's token. */
     readonly whoami: () => Promise<IdentityResponse>;
     /**
-     * `POST /v1/session`: logs a human identity in to the web UI. The server answers with the identity and sets an
-     * HttpOnly, SameSite=Strict session cookie, which a browser then sends instead of the token. An agent's token is
-     * refused with 403 `human_only` (`details.kind` names its kind); no token with 401 `token_missing`.
+     * `POST /v1/session`: sets an HttpOnly, SameSite=Strict cookie holding a new web session for this person's session.
+     * An agent is 403 `human_only`; no credential 401 `token_missing`; an old Identity token 401 `token_unknown` (#917).
      */
     readonly login: () => Promise<IdentityResponse>;
     /** `DELETE /v1/session`: clears the session cookie. */
     readonly logout: () => Promise<IdentityResponse>;
     /** `GET /v1/identities`: every identity, sorted by name; Deactivated ones only with `{ include: "deactivated" }`. */
     readonly listIdentities: (query?: ListIdentitiesQuery) => Promise<ListIdentitiesResponse>;
-    /** See `CreateIdentityRequest`. A human's token is shown this once; an agent gets none, only keys (ADR 0157). */
+    /** See `CreateIdentityRequest`. A person gets a one-time login link; an agent gets keys (ADR 0157). No token. */
     readonly createIdentity: CreateIdentityCall;
-    /** A human's new token (403 `not_owner` unless an admin or themself); an agent is 409 `agent_keys_instead`. */
-    readonly rotateToken: (name: string) => Promise<IdentityWithTokenResponse>;
+    /** Always refused (#917): a person 409 `log_out_everywhere_instead`, an agent 409 `agent_keys_instead`. */
+    readonly rotateToken: (name: string) => Promise<never>;
     /**
      * `POST /v1/identities/:name/deactivate`: an admin deactivates anyone, a human their own agents (403 `not_owner`
      * otherwise). Every token it holds fails at once; a human's agents stay active (`agents` is always empty). Its
@@ -120,10 +118,10 @@ export type CookoutClient = CallGroups &
     readonly deactivateIdentity: (name: string) => Promise<DeactivateIdentityResponse>;
     /**
      * `POST /v1/identities/:name/reactivate`: an admin reactivates anyone, a human their own agents, even while the
-     * agent's owner is Deactivated. A person gets a fresh token, shown once; an agent none (make it a key). Old tokens
-     * stay dead. 409 `not_deactivated` if it isn't.
+     * agent's owner is Deactivated. No token is answered: a person logs in again, and an agent's owner makes it a
+     * key. Old tokens stay dead. 409 `not_deactivated` if it isn't.
      */
-    readonly reactivateIdentity: (name: string) => Promise<IdentityResponse | IdentityWithTokenResponse>;
+    readonly reactivateIdentity: (name: string) => Promise<IdentityResponse>;
     /** Admin only. Makes a human an admin and answers it; an admin stays one. An agent is 403 `human_only`. */
     readonly makeAdmin: (name: string) => Promise<IdentityResponse>;
     /** Admin only. Removes admin and answers the identity. The last admin keeps it (409 `last_admin`). */

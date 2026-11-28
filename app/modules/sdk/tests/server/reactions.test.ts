@@ -1,6 +1,6 @@
 import type { CookoutClient, CookoutEvent, EventStream, Message, WatchOptions } from "../../index.ts";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { TestCookout, answer, freshToken, messageId, refusal, testCookout } from "../../../testing/server.ts";
+import { TestCookout, answer, messageId, refusal, testCookout } from "../../../testing/server.ts";
 import type { TestCookoutService, TestIdentity } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
@@ -193,11 +193,9 @@ it.effect("reacting to a deactivated author's message notifies no one, though th
     const { message } = yield* answer(() => dan.client.createMessage({ channel: "dans", text: "mine" }));
     yield* answer(() => cookout.client.deactivateIdentity("dan"));
     yield* answer(() => ann.client.react(message.id, "thumbs_up"));
-    const token = yield* Effect.flatMap(
-      answer(() => cookout.client.reactivateIdentity("dan")),
-      freshToken,
-    );
-    const { items } = yield* answer(() => cookout.clientFor(token).inbox());
+    yield* answer(() => cookout.client.reactivateIdentity("dan"));
+    const back = yield* cookout.logsIn("dan");
+    const { items } = yield* answer(() => back.inbox());
 
     expect(items).toStrictEqual([]);
   }).pipe(Effect.provide(testCookout())),

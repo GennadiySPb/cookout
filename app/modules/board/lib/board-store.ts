@@ -59,14 +59,12 @@ interface BoardStore extends OwnShowing, Linked {
   readonly subscribeShowingSessions: (agent: IdentityName) => Subscribe;
   readonly identityCalls: IdentityCalls;
   readonly inboxCalls: InboxCalls;
-  readonly logIn: (token: string) => void;
   readonly session: Session;
 }
 
 interface Session {
   readonly subscribe: Subscribe;
   readonly snapshot: () => SessionState;
-  readonly logIn: (token: string) => void;
   readonly logOut: () => void;
   readonly webLogin: WebLogin;
   readonly loginLink: LoginLink;
@@ -196,11 +194,15 @@ function followOf(parts: Parts, live: FollowedLive): () => void {
   });
 }
 
-type SessionCalls = Pick<Session, "logIn" | "logOut" | "loginLink" | "setupLink" | "webLogin">;
+type SessionCalls = Pick<Session, "logOut" | "loginLink" | "setupLink" | "webLogin">;
 
 function sessionCalls(parts: Pick<Parts, "loginLink" | "session" | "setupLink" | "webLogin">): SessionCalls {
-  const { logIn, logOut } = parts.session;
-  return { logIn, logOut, loginLink: parts.loginLink, setupLink: parts.setupLink, webLogin: parts.webLogin };
+  return {
+    logOut: parts.session.logOut,
+    loginLink: parts.loginLink,
+    setupLink: parts.setupLink,
+    webLogin: parts.webLogin,
+  };
 }
 
 function createBoardStore(options: BoardStoreOptions): BoardStore {
@@ -241,7 +243,6 @@ function createBoardStore(options: BoardStoreOptions): BoardStore {
     ...linkedTo(options.live),
     identityCalls,
     inboxCalls: parts.inboxCalls,
-    logIn: session.logIn,
     session: { ...sessionCalls(parts), snapshot: () => snapshotOf().session, subscribe: subscribers.session },
     snapshot: snapshotOf,
     subscribe,

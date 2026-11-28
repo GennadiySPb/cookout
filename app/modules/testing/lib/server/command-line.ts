@@ -37,6 +37,7 @@ interface ServeProcess {
   readonly adminSession: string;
   readonly lines: readonly unknown[];
   readonly stdout: string;
+  readonly stderr: string;
   readonly stop: Effect.Effect<void>;
   readonly url: string;
 }
@@ -75,6 +76,7 @@ interface Started<Line> {
   readonly line: Line;
   readonly lines: readonly unknown[];
   readonly stdout: string;
+  readonly stderr: string;
   readonly stop: Effect.Effect<void>;
 }
 
@@ -155,9 +157,11 @@ function startUntil<Line>(
     );
     const line = yield* Effect.raceFirst(Deferred.await(ready), stopped);
     const lines = yield* output.logLines;
+    const errors = yield* output.errorLines;
     return {
       line,
       lines: Arr.map(lines, parseLine),
+      stderr: textOf(errors),
       stdout: textOf(lines),
       stop: Fiber.interrupt(server),
     } satisfies Started<Line>;

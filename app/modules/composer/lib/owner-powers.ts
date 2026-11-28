@@ -3,11 +3,13 @@ import type { AgentKeys } from "./agent-keys.ts";
 import type { IdentityActions } from "./identity-actions.ts";
 import type { IdentityList } from "./identity-list.ts";
 import type { IdentityName } from "../../sdk/index.ts";
+import type { PublicId } from "../../logins/index.ts";
 import type { SessionList } from "../../board/index.ts";
 import { createAgentCreation } from "./agent-creation.ts";
 import { createAgentKeys } from "./agent-keys.ts";
 import { createIdentityActions } from "./identity-actions.ts";
 import { createSessionList } from "../../board/index.ts";
+import { refusalOf } from "../../sdk/index.ts";
 
 interface OwnerPowers {
   readonly actions: (name: IdentityName) => IdentityActions;
@@ -17,6 +19,17 @@ interface OwnerPowers {
 }
 
 const NONE = 0;
+const ENDED_ALREADY = "session_not_found";
+
+async function revokedUnlessEnded(list: IdentityList, name: IdentityName, id: PublicId): Promise<void> {
+  try {
+    await list.calls.revokePersonSession(name, id);
+  } catch (error: unknown) {
+    if (refusalOf(error).code !== ENDED_ALREADY) {
+      throw error;
+    }
+  }
+}
 
 function personSessionList(list: IdentityList, name: IdentityName): SessionList {
   return createSessionList({
@@ -28,7 +41,7 @@ function personSessionList(list: IdentityList, name: IdentityName): SessionList 
       const sessions = await list.calls.listPersonSessions(name);
       await Promise.all(
         sessions.map(async ({ id }) => {
-          await list.calls.revokePersonSession(name, id);
+          await revokedUnlessEnded(list, name, id);
         }),
       );
     },

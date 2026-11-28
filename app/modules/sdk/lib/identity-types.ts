@@ -10,7 +10,7 @@ export type {
   IdentityMessageCountResponse,
   IdentityName,
   IdentityResponse,
-  IdentityWithTokenResponse,
+  IdentityWithLoginLinkResponse,
   ListIdentitiesQuery,
   ListIdentitiesResponse,
   Owner,

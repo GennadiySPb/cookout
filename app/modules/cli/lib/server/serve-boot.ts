@@ -1,35 +1,25 @@
-import { Effect, Layer, Option, String as Str } from "effect";
-import type { IdentityName, Token } from "../../../identities/index.ts";
-import { adminTokenSet, setupLinkFor } from "../../../identities/server.ts";
+import { Console, Effect, Option, Predicate, String as Str } from "effect";
+import { consoleLoginLink, setupLinkFor } from "../../../identities/server.ts";
 import { printLine, refused } from "./output.ts";
-import type { AdminNameIsAgent } from "../../../identities/server.ts";
 import type { CommandFailed } from "./output.ts";
+import type { IdentityChanges } from "../../../identities/server.ts";
+import type { IdentityName } from "../../../identities/index.ts";
+import type { Refusal } from "../../../http/index.ts";
 import type { Secrets } from "../../../secrets/server.ts";
 import type { ServedStorage } from "./serve-stores.ts";
-import type { Storage } from "../../../storage/server.ts";
+import { Storage } from "../../../storage/server.ts";
+import type { StorageUnavailable } from "../../../storage/server.ts";
 import { serverUrl } from "../../../http/server.ts";
 
-type AdminTokenLayer = ReturnType<typeof adminTokenSet> | Layer.Layer<never>;
+const retiredAdminSettingWarning =
+  "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout admin login-link <name>), so unset them.";
 
-function adminTokenLayer({
-  admin,
-  adminName,
-}: {
-  readonly admin: Option.Option<Token>;
-  readonly adminName: IdentityName;
-}): AdminTokenLayer {
-  return Option.match(admin, {
-    onNone: (): AdminTokenLayer => Layer.empty,
-    onSome: (set): AdminTokenLayer => adminTokenSet({ adminName, adminToken: set }),
-  });
+function isRefusal(failure: object): failure is Refusal {
+  return Predicate.hasProperty(failure, "status");
 }
 
-function adminNameIsAgent(failure: Pick<AdminNameIsAgent, "adminName">): Effect.Effect<never, CommandFailed> {
-  const agentName = {
-    code: "admin_name_agent",
-    message: `COOKOUT_ADMIN_NAME is ${failure.adminName}, an agent on this board, and only a human can be an admin. Choose another name.`,
-  };
-  return refused(agentName);
+function retiredAdminSettingWarned(set: boolean): Effect.Effect<void> {
+  return Effect.when(Console.error(retiredAdminSettingWarning), Effect.succeed(set)).pipe(Effect.asVoid);
 }
 
 function storageUnavailable(
@@ -56,7 +46,31 @@ function setupLinkPrinted(
   );
 }
 
-type Announced = Effect.Effect<void, CommandFailed, Storage | Secrets | Effect.Services<typeof serverUrl>>;
+type Announced = Effect.Effect<
+  void,
+  CommandFailed,
+  Storage | Secrets | IdentityChanges | Effect.Services<typeof serverUrl>
+>;
+
+function adminLoginLinkPrinted(
+  origin: string,
+): (name: IdentityName) => Effect.Effect<void, StorageUnavailable, Storage | Secrets | IdentityChanges> {
+  return (name) =>
+    consoleLoginLink({ name, origin }).pipe(
+      Effect.flatMap(({ expiresAt, link }) => printLine({ admin: name, expiresAt, loginLink: link })),
+      Effect.catchIf(isRefusal, () => Effect.void),
+    );
+}
+
+function adminLoginLinksPrinted(
+  origin: string,
+): Effect.Effect<void, StorageUnavailable, Storage | Secrets | IdentityChanges> {
+  return Effect.gen(function* printAdminLoginLinks() {
+    const storage = yield* Storage;
+    const names = yield* storage.takeAdminsAwaitingLoginLinks();
+    yield* Effect.forEach(names, adminLoginLinkPrinted(origin), { concurrency: 1, discard: true });
+  });
+}
 
 function announced({
   publicUrl,
@@ -67,9 +81,11 @@ function announced({
 }): Announced {
   return Effect.gen(function* announceStarted() {
     const url = yield* serverUrl;
-    yield* setupLinkPrinted(originOf(publicUrl, url));
+    const origin = originOf(publicUrl, url);
+    yield* setupLinkPrinted(origin);
+    yield* adminLoginLinksPrinted(origin);
     yield* printLine({ database: served.database, listening: url });
   }).pipe(Effect.catchTag("StorageUnavailable", storageUnavailable(served.redact)));
 }
 
-export { adminNameIsAgent, adminTokenLayer, announced, storageUnavailable };
+export { announced, retiredAdminSettingWarned, storageUnavailable };

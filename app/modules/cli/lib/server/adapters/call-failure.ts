@@ -10,6 +10,7 @@ type CallFailureCode =
   | "harness_session_missing"
   | "already_joined"
   | "login_missing"
+  | "token_login_gone"
   | "wake_run_no_login"
   | "approval_in_harness"
   | "not_confirmed"

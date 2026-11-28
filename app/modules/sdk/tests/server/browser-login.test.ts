@@ -90,14 +90,14 @@ it.effect("two Login credentials work beside the identity's token, and logout re
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("logging out with a token that isn't a Login credential revokes nothing", () =>
+it.effect("logging out with an agent key, which isn't a Login credential, revokes nothing", () =>
   Effect.gen(function* notALogin() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
-    const revoked = yield* answer(ada.client.revokeLogin);
-    const stillIn = yield* answer(ada.client.whoami);
+    const scout = yield* cookout.createIdentity("scout");
+    const revoked = yield* answer(scout.client.revokeLogin);
+    const stillIn = yield* answer(scout.client.whoami);
 
-    expect([revoked, stillIn]).toStrictEqual([{ revoked: false }, { identity: ada.identity }]);
+    expect([revoked, stillIn]).toStrictEqual([{ revoked: false }, { identity: scout.identity }]);
   }).pipe(Effect.provide(testCookout())),
 );
 

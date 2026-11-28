@@ -35,6 +35,8 @@ const secretsKey = "7765622d74657374207365637265747320206b657920666f7220636f6f6b
 
 const webTestBoardUrl = "https://board.example.com";
 
+const NO_TOKEN_REQUESTS_PER_MINUTE = 100_000;
+
 function fieldsOf(line: string): Readonly<Record<string, unknown>> {
   try {
     const parsed: unknown = JSON.parse(line);
@@ -81,6 +83,7 @@ export async function startWebTestCookout(): Promise<RunningWebTestCookout> {
       `COOKOUT_SECRETS_KEY=${secretsKey}`,
       "COOKOUT_PRESENCE_GRACE_SECONDS=0",
       "COOKOUT_ALLOW_LOCAL_TRIGGERS=true",
+      `COOKOUT_NO_TOKEN_REQUESTS_PER_MINUTE=${NO_TOKEN_REQUESTS_PER_MINUTE}`,
       `COOKOUT_PUBLIC_URL=${webTestBoardUrl}`,
       process.execPath,
       `${WEB_TEST_BUILD}/main.js`,

@@ -13,7 +13,8 @@ import { loginExpired } from "../../../logins/index.ts";
 
 const tokenUnknown: Refusal = {
   code: "token_unknown",
-  message: "This token is not known to this cookout.",
+  message:
+    "This token is not known to this cookout. A person's Identity token no longer works: a person logs in with Approve from another device, or `cookout login`, and a script runs as an agent, with an agent key: make one with `cookout agent-key create <agent> <key-name>`.",
   status: 401,
 };
 

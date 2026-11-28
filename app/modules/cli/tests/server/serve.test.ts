@@ -1,14 +1,5 @@
 import { Array as Arr, Effect, FileSystem, Layer, Path, Schema, String as Str } from "effect";
-import {
-  answer,
-  commandLineServices,
-  freshDatabasePath,
-  refusal,
-  runCookout,
-  runServe,
-  silentConnection,
-  startServe,
-} from "../../../testing/server.ts";
+import { answer, freshDatabasePath, refusal, runServe, silentConnection, startServe } from "../../../testing/server.ts";
 import { createTestAgent, testClient } from "../../../testing/index.ts";
 import { expect, it } from "@effect/vitest";
 import { NodeServices } from "@effect/platform-node";
@@ -23,8 +14,8 @@ interface StoredFiles {
 const ISSUED = 3;
 const UNAUTHORIZED = 401;
 const ADMIN_TOKEN = "test-admin-token-0123456789abcdef0123456789";
-const NEW_ADMIN_TOKEN = "new-admin-token-0123456789abcdef0123456789";
-const SHORT_ADMIN_TOKEN = "hunter2-but-longer";
+const IGNORED =
+  "COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME are ignored: an admin logs in with a login link (cookout admin login-link <name>), so unset them.";
 const EXIT_FAILURE = 1;
 const POSTGRES_URL = "postgres://cookout:hunter2-the-password@db.example:5432/board";
 const mentionsAToken = Schema.is(Schema.Struct({ adminToken: Schema.Unknown }));
@@ -54,30 +45,31 @@ function issueTokens(url: string, adminSession: string): Effect.Effect<readonly 
   });
 }
 
-it.effect("a fresh board's admin works with COOKOUT_ADMIN_TOKEN, and serve prints nothing about it", () =>
-  Effect.gen(function* adminTokenFromSetting() {
-    const database = yield* freshDatabasePath;
-    const server = yield* startServe({ database, env: { COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN } });
-    const whoami = yield* answer(testClient({ env: {}, token: ADMIN_TOKEN, url: server.url }).whoami);
+it.effect(
+  "cookout serve with COOKOUT_ADMIN_TOKEN and COOKOUT_ADMIN_NAME set warns once that they are ignored, and starts",
+  () =>
+    Effect.gen(function* adminSettingIgnored() {
+      const database = yield* freshDatabasePath;
+      const env = { COOKOUT_ADMIN_NAME: "matt", COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN };
+      const server = yield* startServe({ database, env });
+      const whoami = yield* answer(testClient({ env: {}, token: server.adminSession, url: server.url }).whoami);
+      const refused = yield* refusal(testClient({ env: {}, token: ADMIN_TOKEN, url: server.url }).whoami);
+      const warnings = Arr.filter(Str.split(server.stderr, "\n"), Str.includes("COOKOUT_ADMIN_TOKEN"));
 
-    expect(whoami.identity).toMatchObject({ admin: true, name: "admin" });
-    expect(server.stdout).not.toContain(ADMIN_TOKEN);
-    expect(Arr.filter(server.lines, mentionsAToken)).toStrictEqual([]);
-  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
+      expect(warnings).toStrictEqual([IGNORED]);
+      expect({ refused, whoami: whoami.identity }).toMatchObject({
+        refused: { code: "token_unknown", status: UNAUTHORIZED },
+        whoami: { admin: true, name: "admin" },
+      });
+      expect(Arr.filter(server.lines, mentionsAToken)).toStrictEqual([]);
+    }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
-it.effect("restarting a board with a different COOKOUT_ADMIN_TOKEN makes the new one work and the old one fail", () =>
-  Effect.gen(function* restartWithNewAdminToken() {
-    const database = yield* freshDatabasePath;
-    const first = yield* startServe({ database, env: { COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN } });
-    yield* first.stop;
-    const second = yield* startServe({ database, env: { COOKOUT_ADMIN_TOKEN: NEW_ADMIN_TOKEN } });
-    const whoami = yield* answer(testClient({ env: {}, token: NEW_ADMIN_TOKEN, url: second.url }).whoami);
-    const old = yield* refusal(testClient({ env: {}, token: ADMIN_TOKEN, url: second.url }).whoami);
+it.effect("cookout serve with neither COOKOUT_ADMIN_TOKEN nor COOKOUT_ADMIN_NAME set prints no warning", () =>
+  Effect.gen(function* noWarning() {
+    const server = yield* startServe({ database: yield* freshDatabasePath, env: { COOKOUT_ADMIN_TOKEN: "" } });
 
-    expect(whoami.identity).toMatchObject({ admin: true, name: "admin" });
-    expect(old).toMatchObject({ status: UNAUTHORIZED });
-    expect(second.stdout).not.toContain(NEW_ADMIN_TOKEN);
+    expect(server.stderr).toBe("");
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
@@ -106,50 +98,6 @@ it.effect("the database never holds a token itself", () =>
     expect(files).toContain("cookout.db");
     expect(tokens).toHaveLength(ISSUED);
     expect(onDisk).toStrictEqual([]);
-  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
-);
-
-it.effect("cookout serve refuses a COOKOUT_ADMIN_TOKEN too short to be a token without showing it", () =>
-  Effect.gen(function* refusesShortAdminToken() {
-    const refused = yield* runCookout({
-      args: ["serve", "--port", "0", "--host", "127.0.0.1"],
-      env: { COOKOUT_ADMIN_TOKEN: SHORT_ADMIN_TOKEN },
-    });
-
-    expect(refused).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
-    expect(refused.stderr).toContain("at least 32 characters");
-    expect(refused.stderr).toContain("openssl rand -hex 32");
-    expect(refused.stderr).not.toContain(SHORT_ADMIN_TOKEN);
-  }).pipe(Effect.provide(commandLineServices)),
-);
-
-it.effect("cookout serve gives the admin token to COOKOUT_ADMIN_NAME, and to admin when it is empty", () =>
-  Effect.gen(function* adminNameFromSetting() {
-    const setting = { COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN };
-    const named = yield* startServe({
-      database: yield* freshDatabasePath,
-      env: { ...setting, COOKOUT_ADMIN_NAME: "matt" },
-    });
-    const empty = yield* startServe({
-      database: yield* freshDatabasePath,
-      env: { ...setting, COOKOUT_ADMIN_NAME: "" },
-    });
-    const matt = yield* answer(testClient({ env: {}, token: ADMIN_TOKEN, url: named.url }).whoami);
-    const admin = yield* answer(testClient({ env: {}, token: ADMIN_TOKEN, url: empty.url }).whoami);
-
-    expect(matt.identity).toMatchObject({ admin: true, kind: "human", name: "matt" });
-    expect(admin.identity).toMatchObject({ admin: true, kind: "human", name: "admin" });
-  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
-);
-
-it.effect("cookout serve refuses a COOKOUT_ADMIN_NAME that breaks the identity-name rule", () =>
-  Effect.gen(function* refusesBadAdminName() {
-    const database = yield* freshDatabasePath;
-    const refused = yield* runServe({ database, env: { COOKOUT_ADMIN_NAME: "Not_A_Name" } });
-
-    expect(refused).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
-    expect(refused.stderrJson).toMatchObject({ error: { code: "admin_name_invalid" } });
-    expect(refused.stderr).toContain("COOKOUT_ADMIN_NAME must be an identity name");
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 
@@ -215,22 +163,6 @@ it.effect("cookout serve that crashes while starting with something other than a
       exitCode: EXIT_FAILURE,
       stderr: "cookout serve failed to start: Defect: the disk caught fire",
     });
-  }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
-);
-
-it.effect("cookout serve refuses a COOKOUT_ADMIN_NAME that names an agent, naming the clash", () =>
-  Effect.gen(function* refusesAgentAdminName() {
-    const database = yield* freshDatabasePath;
-    const first = yield* startServe({ database });
-    const admin = testClient({ env: {}, token: first.adminSession, url: first.url });
-    yield* answer(() => createTestAgent({ by: admin, displayName: "release-bot", name: "release-bot" }));
-    yield* first.stop;
-    const env = { COOKOUT_ADMIN_NAME: "release-bot", COOKOUT_ADMIN_TOKEN: ADMIN_TOKEN };
-    const refused = yield* runServe({ database, env });
-
-    expect(refused).toMatchObject({ exitCode: EXIT_FAILURE, stdout: "" });
-    expect(refused.stderrJson).toMatchObject({ error: { code: "admin_name_agent" } });
-    expect(refused.stderr).toContain("release-bot, an agent");
   }).pipe(Effect.provide([NodeServices.layer, secretsLive])),
 );
 

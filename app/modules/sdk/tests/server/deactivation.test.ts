@@ -1,5 +1,5 @@
 import { Array as Arr, Effect, Struct } from "effect";
-import { TestCookout, answer, freshToken, refusal, testCookout } from "../../../testing/server.ts";
+import { TestCookout, answer, refusal, testCookout } from "../../../testing/server.ts";
 import type { TestCookoutService, TestIdentity } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 
@@ -97,19 +97,21 @@ it.effect("a deactivated identity can't be mentioned, and the identity list hide
   }).pipe(Effect.provide(testCookout())),
 );
 
-it.effect("reactivating answers a fresh token while the old tokens stay dead", () =>
-  Effect.gen(function* reactivate() {
-    const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { ...HUMAN, credential: "identity token" });
-    yield* answer(() => cookout.client.deactivateIdentity("ada"));
-    const reactivated = yield* answer(() => cookout.client.reactivateIdentity("ada"));
-    const old = yield* refusal(ada.client.whoami);
-    const fresh = yield* Effect.flatMap(freshToken(reactivated), (token) => answer(cookout.clientFor(token).whoami));
+it.effect(
+  "reactivating a person answers the identity and no token, their old sessions stay ended, and they log in again",
+  () =>
+    Effect.gen(function* reactivate() {
+      const cookout = yield* TestCookout;
+      const ada = yield* cookout.createIdentity("ada", { ...HUMAN });
+      yield* answer(() => cookout.client.deactivateIdentity("ada"));
+      const reactivated = yield* answer(() => cookout.client.reactivateIdentity("ada"));
+      const old = yield* refusal(ada.client.whoami);
+      const again = yield* Effect.flatMap(cookout.logsIn("ada"), (client) => answer(client.whoami));
 
-    expect(reactivated.identity).toStrictEqual(ada.identity);
-    expect(old).toMatchObject({ code: "token_revoked", status: UNAUTHORIZED });
-    expect(fresh.identity).toStrictEqual(ada.identity);
-  }).pipe(Effect.provide(testCookout())),
+      expect(reactivated).toStrictEqual({ identity: ada.identity });
+      expect(old).toMatchObject({ code: "token_unknown", status: UNAUTHORIZED });
+      expect(again).toStrictEqual({ identity: ada.identity });
+    }).pipe(Effect.provide(testCookout())),
 );
 
 it.effect("an agent session token from before deactivation stays dead after reactivation", () =>
@@ -260,16 +262,4 @@ it.effect("deactivating an identity twice answers it deactivated both times", ()
       { identity: { deactivated: true, name: "auth-griller" } },
     ]);
   }).pipe(Effect.provide(testCookout())),
-);
-
-it.effect("a deactivated admin identity stays refused after a reboot sets its token from the setting again", () =>
-  Effect.gen(function* rebootKeepsItOff() {
-    const cookout = yield* TestCookout;
-    const second = yield* cookout.createIdentity("admin-2", { admin: true, kind: "human" });
-    yield* answer(() => second.client.deactivateIdentity("admin"));
-    const restarted = yield* cookout.startSecondServerAs("admin");
-    const refused = yield* refusal(cookout.clientFor(restarted.settingToken).whoami);
-
-    expect(refused).toMatchObject({ code: "token_revoked", status: UNAUTHORIZED });
-  }).pipe(Effect.provide(testCookout({ storage: "sqlite" }))),
 );

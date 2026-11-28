@@ -13,7 +13,6 @@ const isMade = Schema.is(MadeSchema);
 
 const notAgentTokens: readonly (readonly string[])[] = [
   ["identity", "create", "scout", "--kind", "agent", "--display-name", "Scout"],
-  ["identity", "rotate", "scout"],
   ["agent-key", "revoke", "scout", "not-an-id"],
 ];
 
@@ -65,7 +64,7 @@ it.effect("cookout agent-key create, list and revoke work, and COOKOUT_TOKEN set
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-it.effect("cookout identity create prints an agent with no token, rotate refuses it, and a bad key ID is refused", () =>
+it.effect("cookout identity create prints an agent with no token, and a bad key ID is refused", () =>
   Effect.gen(function* noAgentTokens() {
     const cookout = yield* TestCookout;
     const ada = yield* cookout.createIdentity("ada", { kind: "human" });
@@ -87,10 +86,9 @@ it.effect("cookout identity create prints an agent with no token, rotate refuses
             },
           },
         },
-        { ...failed, stderrJson: { error: { code: "agent_keys_instead" } } },
         { ...failed, stderrJson: { error: { code: "agent_key_not_found" } } },
       ],
-      stdouts: [false, false, false],
+      stdouts: [false, false],
     });
   }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );

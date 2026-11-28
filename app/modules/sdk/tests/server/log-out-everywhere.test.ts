@@ -55,7 +55,7 @@ function devicesOf(cookout: TestCookoutService, ada: TestIdentity): Effect.Effec
 it.effect("Log out everywhere's preview counts what it then ends, and only the session it was sent from stays", () =>
   Effect.gen(function* loggedOutEverywhere() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
     const { chiefSession, desktop, laptop, phone } = yield* devicesOf(cookout, ada);
     const fromPhone = cookout.clientFor(phone);
     const preview = yield* answer(() => fromPhone.previewLogOutEverywhere());
@@ -64,7 +64,7 @@ it.effect("Log out everywhere's preview counts what it then ends, and only the s
     });
     const answered = yield* answer(() => fromPhone.logOutEverywhere());
     const after = yield* Effect.forEach(
-      [laptop, desktop, chiefSession, phone],
+      [ada.token, laptop, desktop, chiefSession, phone],
       (sent) => statusWith(cookout.url, sent),
       { concurrency: 1 },
     );
@@ -77,11 +77,11 @@ it.effect("Log out everywhere's preview counts what it then ends, and only the s
       left: Arr.map(sessions, (session) => ({ current: session.current, madeBy: "madeBy" in session })),
       preview,
     }).toStrictEqual({
-      after: [UNAUTHORIZED, UNAUTHORIZED, UNAUTHORIZED, OK],
-      answered: { ended: { agentSessions: 1, joinCodes: 1, sessions: 2 } },
+      after: [UNAUTHORIZED, UNAUTHORIZED, UNAUTHORIZED, UNAUTHORIZED, OK],
+      answered: { ended: { agentSessions: 1, joinCodes: 1, sessions: 3 } },
       before: [OK, OK, OK],
       left: [{ current: true, madeBy: false }],
-      preview: { willEnd: { agentSessions: 1, joinCodes: 1, sessions: 2 } },
+      preview: { willEnd: { agentSessions: 1, joinCodes: 1, sessions: 3 } },
     });
   }).pipe(Effect.provide(testCookout())),
 );
@@ -119,7 +119,7 @@ function loginLinkSession(cookout: TestCookoutService, name: string): Effect.Eff
 it.effect("Log out everywhere counts and ends the sessions redeemed from login links", () =>
   Effect.gen(function* loginLinkSessionsCounted() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
     const cookie = yield* loginLinkSession(cookout, "ada");
     const phone = yield* cliSession(cookout, ada.client, "ada-phone");
     const fromPhone = cookout.clientFor(phone);
@@ -132,8 +132,8 @@ it.effect("Log out everywhere counts and ends the sessions redeemed from login l
 
     expect({ after, answered, preview }).toStrictEqual({
       after: UNAUTHORIZED,
-      answered: { ended: { agentSessions: 0, joinCodes: 0, sessions: 1 } },
-      preview: { willEnd: { agentSessions: 0, joinCodes: 0, sessions: 1 } },
+      answered: { ended: { agentSessions: 0, joinCodes: 0, sessions: 2 } },
+      preview: { willEnd: { agentSessions: 0, joinCodes: 0, sessions: 2 } },
     });
   }).pipe(Effect.provide(testCookout())),
 );

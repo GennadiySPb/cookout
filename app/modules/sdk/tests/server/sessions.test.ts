@@ -154,21 +154,29 @@ function approvedWorker(cookout: TestCookoutService, chief: Client): Effect.Effe
   });
 }
 
+const WEB_BROWSER = { kind: "web", where: "web browser" } as const;
+
 const byWhere = Order.mapInput(Order.String, ({ where }: { readonly where: string }) => where);
 
 it.effect("a person lists their live sessions, with where each is, what made it and which one is current", () =>
   Effect.gen(function* listed() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
     yield* webSession(cookout.url, ada.token);
     const laptop = yield* cliSession(cookout, ada.client, "ada-laptop");
     const { sessions } = yield* answer(() => cookout.clientFor(laptop).listSessions());
 
     expect(
-      Arr.map(Arr.sort(sessions, byWhere), ({ current, kind, madeBy, where }) => ({ current, kind, madeBy, where })),
+      Arr.map(Arr.sort(sessions, byWhere), ({ current, kind, madeBy, where }) => ({
+        current,
+        kind,
+        madeBy: Option.fromUndefinedOr(madeBy),
+        where,
+      })),
     ).toStrictEqual([
-      { current: false, kind: "web", madeBy: { kind: "identity token" }, where: "Firefox on macOS" },
-      { current: true, kind: "cli", madeBy: { kind: "identity token" }, where: "ada-laptop" },
+      { current: false, kind: "web", madeBy: Option.some(WEB_BROWSER), where: "Firefox on macOS" },
+      { current: true, kind: "cli", madeBy: Option.some(WEB_BROWSER), where: "ada-laptop" },
+      { current: false, kind: "web", madeBy: Option.none(), where: "web browser" },
     ]);
   }).pipe(Effect.provide(testCookout())),
 );
@@ -176,7 +184,7 @@ it.effect("a person lists their live sessions, with where each is, what made it 
 it.effect("a web session's where is its browser and OS from the User-Agent, else web browser", () =>
   Effect.gen(function* named() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
     yield* Effect.forEach(USER_AGENTS, (userAgent) => webSession(cookout.url, ada.token, userAgent), {
       concurrency: 1,
     });
@@ -189,6 +197,7 @@ it.effect("a web session's where is its browser and OS from the User-Agent, else
       "Opera on Linux",
       "Safari on iOS",
       "web browser",
+      "web browser",
     ]);
   }).pipe(Effect.provide(testCookout())),
 );
@@ -196,7 +205,7 @@ it.effect("a web session's where is its browser and OS from the User-Agent, else
 it.effect("revoking a session ends the sessions below it, whose next request is 401 and whose stream closes", () =>
   Effect.gen(function* revoked() {
     const cookout = yield* TestCookout;
-    const ada = yield* cookout.createIdentity("ada", { credential: "identity token", kind: "human" });
+    const ada = yield* cookout.createIdentity("ada", { kind: "human" });
     const { desktop, laptop } = yield* sessionTree(cookout, ada);
     const stream = yield* openStream(cookout.url, desktop);
     const id = yield* sessionIdAt(ada.client, "ada-laptop");
@@ -218,7 +227,7 @@ it.effect("revoking a session ends the sessions below it, whose next request is 
         ["offline-alert", false],
         [refusalEvent, true],
       ],
-      left: [],
+      left: [expect.objectContaining({ current: true, where: "web browser" })],
       statuses: [UNAUTHORIZED, UNAUTHORIZED],
     });
   }).pipe(Effect.scoped, Effect.provide(testCookout())),

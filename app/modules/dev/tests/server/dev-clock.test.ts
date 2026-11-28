@@ -1,6 +1,6 @@
 import { Array as Arr, Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { adminSessionOf, answer, commandLineServices, startDev } from "../../../testing/server.ts";
+import { adminSessionOf, answer, commandLineServices, loginLinkSession, startDev } from "../../../testing/server.ts";
 import { expect, it } from "@effect/vitest";
 import { moveClockForward, testClient } from "../../../testing/index.ts";
 import type { CookoutClient } from "../../../sdk/index.ts";
@@ -23,7 +23,8 @@ function threadStartedOn(dev: DevProcess): Effect.Effect<CookoutClient> {
   return Effect.gen(function* startThread() {
     const admin = testClient({ env: {}, token: yield* adminSessionOf(dev), url: dev.url });
     yield* answer(() => admin.createChannel({ name: "release" }));
-    const { token } = yield* answer(() => admin.createIdentity({ kind: "human", name: "ada" }));
+    const { loginLink } = yield* answer(() => admin.createIdentity({ kind: "human", name: "ada" }));
+    const token = yield* loginLinkSession({ link: loginLink.link, url: dev.url });
     const ada = testClient({ env: {}, token, url: dev.url });
     yield* answer(() => ada.createMessage({ channel: "release", text: "Who owns the release notes?" }));
     return ada;

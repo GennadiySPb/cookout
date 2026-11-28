@@ -9,7 +9,7 @@ import {
   clickInForYou,
   deactivatedLiveIn,
   inboxCounts,
-  quietFor,
+  quietWhileOwnerReads,
   readOldest,
   rowsIn,
   settled,
@@ -126,9 +126,9 @@ it.effect("a second tab drops the row from For you as soon as another session's 
 
 const deactivated: Effect.Effect<TestIdentity, never, TestCookout> = Effect.gen(function* deactivateUnwatched() {
   const cookout = yield* TestCookout;
-  const ada = yield* cookout.createIdentity("ada", { ...HUMAN, credential: "identity token" });
+  const ada = yield* cookout.createIdentity("ada", { ...HUMAN });
   yield* cookout.createIdentity("triage-agent", { owner: "ada" });
-  yield* Effect.andThen(quietFor("2159 hours"), quietFor("1 hour"));
+  yield* quietWhileOwnerReads(ada.client);
   yield* Effect.repeat(unreadIds(ada.client), { until: (ids) => ids.length > ZERO });
   return ada;
 });
@@ -172,11 +172,11 @@ const TWO = 2;
 
 const twoDeactivated: Effect.Effect<TestIdentity, never, TestCookout> = Effect.gen(function* deactivateTwo() {
   const cookout = yield* TestCookout;
-  const ada = yield* cookout.createIdentity("ada", { ...HUMAN, credential: "identity token" });
+  const ada = yield* cookout.createIdentity("ada", { ...HUMAN });
   yield* cookout.createIdentity("triage-agent", { owner: "ada" });
   yield* TestClock.adjust("1 minute");
   yield* cookout.createIdentity("ada/helper", { owner: "ada" });
-  yield* Effect.andThen(quietFor("2159 hours"), quietFor("1 hour"));
+  yield* quietWhileOwnerReads(ada.client);
   yield* Effect.repeat(unreadIds(ada.client), { until: (ids) => ids.length >= TWO });
   return ada;
 });

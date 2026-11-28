@@ -1,4 +1,4 @@
-import type { IdentityName, ListedAgentSession, Refusal, Token } from "../../sdk/index.ts";
+import type { IdentityName, ListedAgentSession, Refusal } from "../../sdk/index.ts";
 import { agentSessions, sameSnapshot, selectedStore } from "../../board/index.ts";
 import type { IdentityList } from "./identity-list.ts";
 import { listenersOf } from "./listeners.ts";
@@ -24,7 +24,6 @@ interface IdentityActionsSnapshot {
   readonly loginLink: LoginLinkState;
   readonly messages: MessageCount;
   readonly sessions: readonly ListedAgentSession[] | null;
-  readonly token: Token | null;
   readonly transferTo: string;
 }
 
@@ -37,8 +36,6 @@ interface IdentityActions {
   readonly cancel: () => void;
   readonly confirm: () => void;
   readonly editTransfer: (text: string) => void;
-  readonly forgetToken: () => void;
-  readonly copyToken: () => void;
   readonly sendLoginLink: () => void;
   readonly copyLoginLink: () => void;
   readonly forgetLoginLink: () => void;
@@ -64,7 +61,6 @@ const START: Held = {
   confirming: null,
   loginLink: NO_LINK,
   messages: "loading",
-  token: null,
   transferTo: "",
 };
 
@@ -82,10 +78,10 @@ function answering<Args extends readonly unknown[]>(
 function sendsFor({ list, name }: IdentityActionsOptions, transferTo: () => string): Sends {
   const { calls } = list;
   return {
-    deactivate: answering({ token: null }, calls.deactivate, name),
-    delete: answering({ token: null }, calls.delete, name),
+    deactivate: answering({}, calls.deactivate, name),
+    delete: answering({}, calls.delete, name),
     feed: answering({}, calls.setFeeder, name, true),
-    reactivate: async () => ({ token: await calls.reactivate(name) }),
+    reactivate: answering({}, calls.reactivate, name),
     revoke: answering({}, calls.revokeSession, name),
     transfer: async () => {
       await calls.transfer(name, transferTo().trim());
@@ -97,16 +93,9 @@ function sendsFor({ list, name }: IdentityActionsOptions, transferTo: () => stri
 
 type Publish = (next: Partial<Held>) => void;
 
-type Edits = Pick<IdentityActions, "editTransfer" | "forgetToken">;
-
-function editsOf(publish: Publish): Edits {
-  return {
-    editTransfer: (transferTo) => {
-      publish({ transferTo });
-    },
-    forgetToken: () => {
-      publish({ token: null });
-    },
+function transferEditOf(publish: Publish): IdentityActions["editTransfer"] {
+  return (transferTo) => {
+    publish({ transferTo });
   };
 }
 
@@ -242,7 +231,6 @@ function createIdentityActions(options: IdentityActionsOptions): IdentityActions
   const listeners = listenersOf(options.list.show);
   let current = START;
   let queue = Promise.resolve();
-  let copying = Promise.resolve();
   const sends = sendsFor(options, () => current.transferTo);
 
   function publish(next: Partial<Held>): void {
@@ -268,7 +256,6 @@ function createIdentityActions(options: IdentityActionsOptions): IdentityActions
   const add = selectedStore({ snapshot, subscribe: joined(options.list.store.subscribe, listeners.add) }).subscribe;
 
   return {
-    ...editsOf(publish),
     ...linkCallsOf(options, publish, () => current),
     ask: asksOf(publish),
     cancel: cancelOf(publish, () => current),
@@ -278,9 +265,7 @@ function createIdentityActions(options: IdentityActionsOptions): IdentityActions
         queue = runAfter(queue, action);
       }
     },
-    copyToken: () => {
-      copying = copyAfter(copying, current.token);
-    },
+    editTransfer: transferEditOf(publish),
     snapshot,
     subscribe: add,
     subscribeToMessages: loadingOnFirst(messagesOf, { add, options, publish }),

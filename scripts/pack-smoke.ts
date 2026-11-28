@@ -195,7 +195,7 @@ function seed(url: string, adminSession: string): void {
 async function boot(): Promise<string> {
   const first = await serve();
   const link = setupLinkOf(first);
-  check(link !== "", "the first boot, with no COOKOUT_ADMIN_TOKEN, prints a setup link");
+  check(link !== "", "the first boot prints a setup link");
   const adminSession = await sessionFromLoginLink({ link, name: "admin", url: first.url });
   check(typeof parseJson(health(first.url)) === "object", `curl -fsS ${first.url}/v1/health succeeds`);
   check(webPage(first.url).includes('<div id="root">'), `curl -fsS ${first.url}/ answers with the built web UI`);

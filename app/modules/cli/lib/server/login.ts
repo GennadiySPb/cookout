@@ -9,7 +9,6 @@ import type { LoggedIn } from "./browser-login.ts";
 import type { Stdio } from "effect";
 import { answered } from "./output.ts";
 import { callServerAsPerson } from "./adapters/sdk.ts";
-import { logIn } from "./token-login.ts";
 import { logInByBrowser } from "./browser-login.ts";
 import { throughProxy } from "./adapters/http.ts";
 
@@ -22,9 +21,15 @@ function boardForBrowser(flag: Option.Option<string>): Effect.Effect<string, Cal
   );
 }
 
+const tokenLoginGone: CallFailure = {
+  code: "token_login_gone",
+  message:
+    "cookout login --token no longer works: a person holds no Identity token any more. Run cookout login, and approve it in the web UI.",
+};
+
 function logInWith({ token, url }: LoginFlags): Effect.Effect<LoggedIn, CallFailure, LoginNeeds> {
   if (token) {
-    return logIn(url);
+    return Effect.fail(tokenLoginGone);
   }
   return Effect.flatMap(boardForBrowser(url), logInByBrowser);
 }
@@ -37,7 +42,7 @@ function proxied<Value>(
 
 const tokenFlag = Flag.Boolean("token").pipe(
   Flag.withDefault(false),
-  Flag.withDescription("Read a human identity's token from stdin, never from the command line."),
+  Flag.withDescription("Gone: a person holds no Identity token any more, so this only says to run cookout login."),
 );
 
 interface LoginFlags {
@@ -74,11 +79,11 @@ const loginCommand: LoginCommand = Command.make("login", { token: tokenFlag, url
 ).pipe(
   Command.withDescription(
     "Log this machine in to a board: check it answers as a cookout, print a link and a code, and wait while a person " +
-      "approves it in the web UI. With --token, keep a human identity's token instead. The Login is kept in " +
+      "approves it in the web UI. The Login is kept in " +
       "$XDG_CONFIG_HOME/cookout/credentials (default ~/.config/cookout/credentials, mode 600), and its board becomes " +
       "this machine's default board, which every command uses when COOKOUT_URL is unset. With no COOKOUT_TOKEN and no " +
       "harness, every command then acts as that person; inside a harness, join uses it to join an agent the " +
-      "person owns. An agent's token is refused.",
+      "person owns.",
   ),
   Command.withSubcommands([loginApproveCommand, loginListCommand, loginRevokeCommand]),
 );

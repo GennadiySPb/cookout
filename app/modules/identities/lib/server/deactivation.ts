@@ -2,14 +2,13 @@ import {
   Caller,
   adminActedOn,
   announced,
-  issueToken,
   reactivated,
   requireAdmin,
   requireOwnerBringerOrAdmin,
   tokensEnded,
 } from "./auth.ts";
-import type { DeactivateIdentityResponse, Identity, IdentityName, TokenHash } from "../../index.ts";
-import { DeactivateIdentityResponseSchema, IdentityResponseSchema, IdentityWithTokenResponseSchema } from "./wire.ts";
+import type { DeactivateIdentityResponse, Identity, IdentityName } from "../../index.ts";
+import { DeactivateIdentityResponseSchema, IdentityResponseSchema } from "./wire.ts";
 import type {
   DeactivateIdentityResult,
   ReactivateIdentityResult,
@@ -127,9 +126,8 @@ function requireMayReactivate(
 
 function reactivatedWith(
   name: IdentityName,
-  hash?: TokenHash,
 ): Effect.Effect<Identity, Refusal | StorageUnavailable, Storage | IdentityChanges> {
-  return Effect.flatMap(Storage, (storage) => storage.reactivateIdentity(name, hash)).pipe(
+  return Effect.flatMap(Storage, (storage) => storage.reactivateIdentity(name)).pipe(
     Effect.flatMap((result) => reactivatedOrRefused(name, result)),
     Effect.flatMap(announced),
     Effect.flatMap(reactivated),
@@ -140,14 +138,9 @@ const reactivateRoute: Route<Caller | Storage | Secrets | IdentityChanges> = {
   handle: (params) =>
     Effect.gen(function* reactivateIdentityRoute() {
       const name = yield* nameParam(params);
-      const target = yield* requireMayReactivate(name);
-      if (Predicate.isNotUndefined(target) && target.kind === "agent") {
-        const agent = yield* reactivatedWith(name);
-        return yield* HttpServerResponse.schemaJson(IdentityResponseSchema)({ identity: agent });
-      }
-      const { hash, token } = yield* issueToken;
-      const identity = yield* reactivatedWith(name, hash);
-      return yield* HttpServerResponse.schemaJson(IdentityWithTokenResponseSchema)({ identity, token });
+      yield* requireMayReactivate(name);
+      const identity = yield* reactivatedWith(name);
+      return yield* HttpServerResponse.schemaJson(IdentityResponseSchema)({ identity });
     }),
   method: "POST",
   path: identityReactivatePath,

@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Function, Option, String as Str } from "effect";
 import { loginLinkWebPath, redeemLoginLinkPath } from "../../../logins/index.ts";
 import type { HttpResponse } from "../../../http/client.ts";
-import type { IdentityWithTokenResponse } from "../../../sdk/index.ts";
+import type { IdentityWithLoginLinkResponse } from "../../../sdk/index.ts";
 import { request } from "../../../http/client.ts";
 import { sessionCookieName } from "../../../identities/index.ts";
 
@@ -32,14 +32,11 @@ function redeemed(url: string, link: string): Effect.Effect<string, Failure> {
 
 interface Created {
   readonly url: string;
-  readonly created: IdentityWithTokenResponse;
+  readonly created: IdentityWithLoginLinkResponse;
 }
 
 function sessionOf({ created, url }: Created): Effect.Effect<string, Failure> {
-  return Option.match(Option.fromUndefinedOr(created.loginLink), {
-    onNone: Function.constant(Effect.fail(noSession)),
-    onSome: ({ link }) => redeemed(url, link),
-  });
+  return redeemed(url, created.loginLink.link);
 }
 
 export { sessionOf };

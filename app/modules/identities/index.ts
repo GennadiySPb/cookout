@@ -76,7 +76,7 @@ export function isOwner(value: string): value is Owner {
   return plainNamePattern.test(value);
 }
 
-/** Marks a string as a token. Only `secrets` issues one, or `COOKOUT_ADMIN_TOKEN` sets the admin's; only bearer auth reads one from a request. */
+/** Marks a string as a token. Only `secrets` issues one; only bearer auth reads one from a request. */
 export function token(value: string): Token {
   return as(value);
 }
@@ -86,7 +86,7 @@ export function tokenHash(value: string): TokenHash {
   return as(value);
 }
 
-/** The name of the admin identity, whose token comes from `COOKOUT_ADMIN_TOKEN` whenever that setting changes. */
+/** The name of the admin that `cookout dev` and the tests make. */
 export const firstAdminName: IdentityName = as("admin");
 
 /** The two kinds of identity. Every identity is exactly one of them. */
@@ -138,12 +138,10 @@ export type IdentityResponse = {
   readonly identity: Identity;
 };
 
-/** The answer to creating an identity and rotating its token. The token is shown this once only. */
-export type IdentityWithTokenResponse = {
+/** The answer to creating a person: no token (#917), and a one-time login link for them, shown this once (#912). */
+export type IdentityWithLoginLinkResponse = {
   readonly identity: Identity;
-  readonly token: Token;
-  /** On creating a person only: a one-time login link for them, shown this once (#912). */
-  readonly loginLink?: LoginLinkResponse;
+  readonly loginLink: LoginLinkResponse;
 };
 
 /** A one-time login link, shown once: it logs its person in once, until `expiresAt`, 15 minutes after it was made. */
@@ -206,16 +204,17 @@ export const identitiesPath = "/v1/identities";
 export const identityDeactivatePath = "/v1/identities/:name/deactivate";
 
 /**
- * `POST /v1/identities/:name/reactivate`: undoes deactivating. A person's answer is `IdentityWithTokenResponse` with a
- * fresh token; an agent's is `IdentityResponse` with none, and its owner makes it an agent key. The old tokens stay dead. An admin may reactivate anyone, and a human their own agents (403 `admin_only` or
+ * `POST /v1/identities/:name/reactivate`: undoes deactivating, answering `IdentityResponse` with no token: a person logs
+ * in again with a login link or Approve from another device, and an agent's owner makes it an agent key. The old
+ * tokens stay dead. An admin may reactivate anyone, and a human their own agents (403 `admin_only` or
  * `not_owner` otherwise). An identity that isn't Deactivated is 409 `not_deactivated`. An agent whose owner is
  * Deactivated can be reactivated.
  */
 export const identityReactivatePath = "/v1/identities/:name/reactivate";
 
 /**
- * `POST /v1/identities/:name/token` (a person, for their own token): a new token, and the old one stops working. An
- * admin naming someone else is 403 `admin_sees_no_secrets` (ADR 0161); an agent's owner is 409 `agent_keys_instead`.
+ * `POST /v1/identities/:name/token`: always refused, since no one holds an Identity token to rotate (#917). A person is
+ * 409 `log_out_everywhere_instead`, an agent 409 `agent_keys_instead`, and a missing name 404 `identity_not_found`.
  */
 export const identityTokenPath = "/v1/identities/:name/token";
 

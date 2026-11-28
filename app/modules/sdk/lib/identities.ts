@@ -4,7 +4,7 @@ import type {
   DeactivateIdentityResponse,
   IdentityKind,
   IdentityResponse,
-  IdentityWithTokenResponse,
+  IdentityWithLoginLinkResponse,
   ListIdentitiesQuery,
   ListIdentitiesResponse,
 } from "../../identities/index.ts";
@@ -27,7 +27,7 @@ import {
   isHealthResponse,
   isIdentityMessageCountResponse,
   isIdentityResponse,
-  isIdentityWithTokenResponse,
+  isIdentityWithLoginLinkResponse,
   isListIdentitiesResponse,
 } from "./generated/validators.js";
 import type { ClientConnection } from "./request.ts";
@@ -42,7 +42,9 @@ import { identityFeederPath } from "../../identities/feeders.ts";
 import { loginCalls } from "./logins.ts";
 import { triggerCalls } from "./triggers.ts";
 
-type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent" ? IdentityResponse : IdentityWithTokenResponse;
+type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent"
+  ? IdentityResponse
+  : IdentityWithLoginLinkResponse;
 
 type CreateIdentityCall = <Kind extends IdentityKind>(
   request: CreateIdentityRequest & { readonly kind: Kind },
@@ -55,9 +57,9 @@ interface IdentityCalls {
   readonly logout: () => Promise<IdentityResponse>;
   readonly listIdentities: (query?: ListIdentitiesQuery) => Promise<ListIdentitiesResponse>;
   readonly createIdentity: CreateIdentityCall;
-  readonly rotateToken: (name: string) => Promise<IdentityWithTokenResponse>;
+  readonly rotateToken: (name: string) => Promise<never>;
   readonly deactivateIdentity: (name: string) => Promise<DeactivateIdentityResponse>;
-  readonly reactivateIdentity: (name: string) => Promise<IdentityResponse | IdentityWithTokenResponse>;
+  readonly reactivateIdentity: (name: string) => Promise<IdentityResponse>;
   readonly makeAdmin: (name: string) => Promise<IdentityResponse>;
   readonly removeAdmin: (name: string) => Promise<IdentityResponse>;
   readonly setDisplayName: (name: string, displayName: string | null) => Promise<IdentityResponse>;
@@ -69,7 +71,7 @@ function isCreated<Kind extends IdentityKind>(kind: Kind) {
     if (kind === "agent") {
       return isIdentityResponse(answer);
     }
-    return isIdentityWithTokenResponse(answer);
+    return isIdentityWithLoginLinkResponse(answer);
   };
 }
 
@@ -171,8 +173,8 @@ function transferAgentCall(server: ClientConnection): IdentityCalls["transferAge
   };
 }
 
-function isReactivated(answer: unknown): answer is IdentityResponse | IdentityWithTokenResponse {
-  return isIdentityWithTokenResponse(answer) || isIdentityResponse(answer);
+function neverAnswered(_answer: unknown): _answer is never {
+  return false;
 }
 
 function deactivationCalls(server: ClientConnection): Pick<IdentityCalls, "deactivateIdentity" | "reactivateIdentity"> {
@@ -188,7 +190,7 @@ function deactivationCalls(server: ClientConnection): Pick<IdentityCalls, "deact
     },
     reactivateIdentity: async (name) => {
       const reactivated = await send(server, {
-        isExpected: isReactivated,
+        isExpected: isIdentityResponse,
         method: "POST",
         params: { name },
         path: identityReactivatePath,
@@ -245,7 +247,7 @@ function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDel
     removeAdmin: flagCall(server, "DELETE", identityAdminPath),
     rotateToken: async (name) => {
       const rotated = await send(server, {
-        isExpected: isIdentityWithTokenResponse,
+        isExpected: neverAnswered,
         method: "POST",
         params: { name },
         path: identityTokenPath,

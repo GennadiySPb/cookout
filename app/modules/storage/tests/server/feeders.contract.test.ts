@@ -13,7 +13,6 @@ import { tokenHash } from "../../../identities/index.ts";
 
 const HASH_LENGTH = 64;
 const hashA = tokenHash(Str.repeat(HASH_LENGTH)("a"));
-const hashB = tokenHash(Str.repeat(HASH_LENGTH)("b"));
 const hashC = tokenHash(Str.repeat(HASH_LENGTH)("c"));
 const ONE_AT_A_TIME = { concurrency: 1 } as const;
 const unavailable = { _tag: "StorageUnavailable" };
@@ -22,29 +21,19 @@ const GITHUB = identity("github");
 const FEEDER = { ...GITHUB, feeder: true } as const;
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): an agent made a feeder is kept as one when listed, found by name or token and rotated",
+  "storage contract ($adapter): an agent made a feeder is kept as one when listed, found by name or token",
   ({ layer }) =>
     Effect.gen(function* feederKept() {
       const { storage } = yield* openStore(layer);
       yield* storage.createIdentity(GITHUB, hashA);
       const set = yield* storage.setFeeder(GITHUB.name, true);
       const seen = yield* Effect.all(
-        [
-          storage.findIdentityByName(GITHUB.name),
-          storage.listIdentities(),
-          storage.findIdentityByTokenHash(hashA),
-          storage.replaceToken(GITHUB.name, hashB),
-        ],
+        [storage.findIdentityByName(GITHUB.name), storage.listIdentities(), storage.findIdentityByTokenHash(hashA)],
         ONE_AT_A_TIME,
       );
 
       expect(set).toStrictEqual({ identity: FEEDER, status: "set" });
-      expect(seen).toStrictEqual([
-        FEEDER,
-        [FEEDER, MATT],
-        { identity: FEEDER, status: "active" },
-        { identity: FEEDER, status: "replaced" },
-      ]);
+      expect(seen).toStrictEqual([FEEDER, [FEEDER, MATT], { identity: FEEDER, status: "active" }]);
     }),
 );
 
