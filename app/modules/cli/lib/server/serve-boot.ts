@@ -1,4 +1,4 @@
-import { Console, Effect, Function, Option, String as Str } from "effect";
+import { Array as Arr, Console, Effect, Function, Option, String as Str } from "effect";
 import { consoleLoginLink, setupLinkFor } from "../../../identities/server.ts";
 import { printLine, refused } from "./output.ts";
 import type { CommandFailed } from "./output.ts";
@@ -63,8 +63,13 @@ function adminLoginLinksPrinted(
 ): Effect.Effect<void, StorageUnavailable, Storage | Secrets | IdentityChanges> {
   return Effect.gen(function* printAdminLoginLinks() {
     const storage = yield* Storage;
-    const names = yield* storage.takeAdminsAwaitingLoginLinks();
-    yield* Effect.forEach(names, adminLoginLinkPrinted(origin), { concurrency: 1, discard: true });
+    const identities = yield* storage.listIdentities();
+    const admins = Arr.filter(identities, ({ admin }) => admin);
+    const awaiting = yield* Effect.filter(admins, ({ name }) => storage.takeAdminAwaitingLoginLink(name));
+    yield* Effect.forEach(awaiting, ({ name }) => adminLoginLinkPrinted(origin)(name), {
+      concurrency: 1,
+      discard: true,
+    });
   });
 }
 

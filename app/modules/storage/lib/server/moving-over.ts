@@ -1,15 +1,11 @@
-import { Array as Arr, Effect, Schema } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { DialectForms, SqlDatabase } from "./adapters/sql-database.ts";
 import type { Fails } from "./errors.ts";
 import type { IdentityName } from "../../../identities/index.ts";
-import { isIdentityName } from "../../../identities/index.ts";
-import { unreadable } from "./errors.ts";
 
 interface AdminsAwaitingLoginLinksSection {
-  readonly takeAdminsAwaitingLoginLinks: () => Fails<readonly IdentityName[]>;
+  readonly takeAdminAwaitingLoginLink: (name: IdentityName) => Fails<boolean>;
 }
-
-const NameRow = Schema.Struct({ identity_name: Schema.String.pipe(Schema.refine(isIdentityName)) });
 
 const ADMIN: DialectForms<string> = { postgres: "admin", sqlite: "admin = 1" };
 const ACTIVE: DialectForms<string> = { postgres: "NOT deactivated", sqlite: "deactivated = 0" };
@@ -41,31 +37,15 @@ const POSTGRES_MOVING_OVER_MIGRATION: readonly string[] = [
   ...movingOver("postgres"),
 ];
 
-const NONE_AWAITING: readonly IdentityName[] = [];
+const TAKE_AWAITING = "DELETE FROM admins_awaiting_login_links WHERE identity_name = ? RETURNING identity_name";
 
 function memoryAdminsAwaitingLoginLinks(): AdminsAwaitingLoginLinksSection {
-  return { takeAdminsAwaitingLoginLinks: () => Effect.succeed(NONE_AWAITING) };
+  return { takeAdminAwaitingLoginLink: () => Effect.succeed(false) };
 }
 
 function sqlAdminsAwaitingLoginLinks(db: SqlDatabase): AdminsAwaitingLoginLinksSection {
   return {
-    takeAdminsAwaitingLoginLinks: () =>
-      db.transaction(
-        Effect.gen(function* takeAwaiting() {
-          const rows = yield* db.all("SELECT identity_name FROM admins_awaiting_login_links ORDER BY identity_name");
-          const names = yield* Effect.forEach(
-            rows,
-            (row) =>
-              Effect.mapBoth(Schema.decodeUnknownEffect(NameRow)(row), {
-                onFailure: unreadable,
-                onSuccess: ({ identity_name }) => identity_name,
-              }),
-            { concurrency: 1 },
-          );
-          yield* db.run("DELETE FROM admins_awaiting_login_links");
-          return names;
-        }),
-      ),
+    takeAdminAwaitingLoginLink: (name) => Effect.map(db.all(TAKE_AWAITING, name), Arr.isReadonlyArrayNonEmpty),
   };
 }
 

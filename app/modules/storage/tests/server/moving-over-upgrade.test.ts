@@ -7,6 +7,7 @@ import { tokenHash } from "../../../identities/index.ts";
 
 const BEFORE_MOVING_OVER = new URL("fixtures/before-moving-over.db", import.meta.url);
 const ada = identityName("ada");
+const people = [ada, identityName("grace"), identityName("matt")];
 const now = isoTime("2026-01-03T00:00:00.000Z");
 const [adaToken, mattToken, graceToken, triageToken] = [
   tokenHash("hash:ada"),
@@ -34,8 +35,8 @@ it.live(
       );
       const seen = yield* Effect.all(
         {
-          awaiting: storage.takeAdminsAwaitingLoginLinks(),
-          awaitingAgain: storage.takeAdminsAwaitingLoginLinks(),
+          awaiting: Effect.forEach(people, storage.takeAdminAwaitingLoginLink, { concurrency: 1 }),
+          awaitingAgain: Effect.forEach(people, storage.takeAdminAwaitingLoginLink, { concurrency: 1 }),
           legacy: storage.useAgentKey({ hash: triageToken, now }),
           listed: Effect.map(
             storage.listSessions({ current: adaWeb, identity: ada, now }),
@@ -56,8 +57,8 @@ it.live(
       );
 
       expect(seen).toStrictEqual({
-        awaiting: ["grace", "matt"],
-        awaitingAgain: [],
+        awaiting: [false, true, true],
+        awaitingAgain: [false, false, false],
         legacy: "used",
         listed: [
           { kind: "cli", root: true },

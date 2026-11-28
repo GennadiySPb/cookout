@@ -15,6 +15,7 @@ import { tokenHash } from "../../../identities/index.ts";
 const ada = identityFixture("ada", { kind: "human" });
 const matt = identityFixture("matt", { admin: true, kind: "human" });
 const triage = identityFixture("triage", { kind: "agent", owner: "ada" });
+const people = [ada.name, matt.name];
 const now = isoTime("2026-01-03T00:00:00.000Z");
 const [adaToken, mattToken, triageToken, adaSession] = [
   tokenHash("hash:ada"),
@@ -53,8 +54,8 @@ it.effect(
         const { close, storage } = yield* openStore(postgresStorage({ cipher: testSecretsCipher, url }));
         const seen = yield* Effect.all(
           {
-            awaiting: storage.takeAdminsAwaitingLoginLinks(),
-            awaitingAgain: storage.takeAdminsAwaitingLoginLinks(),
+            awaiting: Effect.forEach(people, storage.takeAdminAwaitingLoginLink, { concurrency: 1 }),
+            awaitingAgain: Effect.forEach(people, storage.takeAdminAwaitingLoginLink, { concurrency: 1 }),
             legacy: storage.useAgentKey({ hash: triageToken, now }),
             listed: Effect.map(
               storage.listSessions({ current: adaSession, identity: ada.name, now }),
@@ -72,8 +73,8 @@ it.effect(
         yield* close;
 
         expect(seen).toStrictEqual({
-          awaiting: ["matt"],
-          awaitingAgain: [],
+          awaiting: [false, true],
+          awaitingAgain: [false, false],
           legacy: "used",
           listed: [true],
           lookups: ["unknown", "unknown", "active"],
