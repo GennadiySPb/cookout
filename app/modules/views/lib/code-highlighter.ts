@@ -73,21 +73,25 @@ function noticingStops<Line extends readonly unknown[], Result extends LineResul
 async function codeTokens({ language, text }: CodeRequest): Promise<readonly CodeToken[]> {
   const loaded = await highlighter;
   await loaded.loadLanguage(grammarOf(language));
-  const { theme, colorMap } = loaded.setTheme(THEME);
   const grammar = loaded.getLanguage(language);
-  const stops: { stoppedEarly: boolean } = { stoppedEarly: false };
-  const watched: Grammar = {
-    name: grammar.name,
-    tokenizeLine: grammar.tokenizeLine.bind(grammar),
-    tokenizeLine2: noticingStops(grammar.tokenizeLine2.bind(grammar), () => {
-      stops.stoppedEarly = true;
-    }),
-  };
-  const lines = tokenizeWithTheme(text, watched, theme, colorMap, {});
-  if (stops.stoppedEarly) {
-    return placed(plainLines(text));
+  function tokenizedInTime(): readonly ShikiLine[] | null {
+    const { theme, colorMap } = loaded.setTheme(THEME);
+    const stops: { stoppedEarly: boolean } = { stoppedEarly: false };
+    const watched: Grammar = {
+      name: grammar.name,
+      tokenizeLine: grammar.tokenizeLine.bind(grammar),
+      tokenizeLine2: noticingStops(grammar.tokenizeLine2.bind(grammar), () => {
+        stops.stoppedEarly = true;
+      }),
+    };
+    const lines = tokenizeWithTheme(text, watched, theme, colorMap, {});
+    if (stops.stoppedEarly) {
+      return null;
+    }
+    return lines;
   }
-  return placed(lines);
+  const lines = tokenizedInTime() ?? tokenizedInTime();
+  return placed(lines ?? plainLines(text));
 }
 
 export { codeTokens };

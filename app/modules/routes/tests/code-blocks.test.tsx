@@ -1,5 +1,5 @@
 import { adminClient, newIdentity } from "./identities.ts";
-import { clockStopped, clockTickingOnEveryRead } from "./clock.ts";
+import { clockStallingInTheFirstLineTokenized, clockStopped, clockTickingOnEveryRead } from "./clock.ts";
 import { expect, it } from "vitest";
 import { inPane } from "./regions.ts";
 import { openAt } from "./render.tsx";
@@ -91,6 +91,21 @@ it("a ts code block whose tokenizing runs out of time shows every line plain, no
     [],
     [code],
   ]);
+
+  shown.close();
+});
+
+it("a ts code block whose first line stalls past the time limit once, as while its regexes compile, still shows highlighted", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  clockStallingInTheFirstLineTokenized();
+  const code = 'const greeting = "hello";\n';
+  const shown = await shownMessage("web-code-stall", `Stalled:\n\n${FENCE}ts\n${code}${FENCE}`, "Stalled:");
+  await highlighted(shown, ONE_BLOCK);
+
+  expect([shown.texts('[data-token="keyword"]'), shown.texts("pre code")]).toStrictEqual([["const", "="], [code]]);
 
   shown.close();
 });
