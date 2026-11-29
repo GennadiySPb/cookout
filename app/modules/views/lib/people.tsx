@@ -2,6 +2,7 @@ import { Chip, FilterField } from "../../design-system/controls.tsx";
 import type { Identity, IdentityName } from "../../sdk/index.ts";
 import type { KindChoice, Layout } from "../../layout/index.ts";
 import { Pane, PaneHeader, Toolbar } from "../../design-system/layout.tsx";
+import { CreateAgentButton } from "./create-agent-button.tsx";
 import type { Identities } from "../../composer/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
 import { KindFilter } from "./kind-filter.tsx";
@@ -53,7 +54,9 @@ export function PeopleView(props: PeopleProps): ReactNode {
   const handleToggle = layout.toggleDeactivated;
   return (
     <Pane>
-      <PaneHeader description={`${String(listed.length)} identities`} sans title={TEXT.title} />
+      <PaneHeader description={`${String(listed.length)} identities`} sans title={TEXT.title}>
+        <CreateAgentButton creation={props.identities.creation} />
+      </PaneHeader>
       <Toolbar>
         <FilterField label={TEXT.filter} onEdit={handleEdit} value={state.identityFilter} />
         <KindFilter counts={countsOf(matching)} layout={layout} value={state.identityKind} />
