@@ -61,11 +61,11 @@ it("the channel header's toggle subscribes the logged-in human to the channel an
 
 async function bellOf(name: string, pressed: boolean): Promise<readonly (boolean | string)[]> {
   const button = await inPane().findByRole("button", { name, pressed });
-  const filled = button.querySelector('svg path[fill="currentColor"]') !== null;
-  return [button.textContent, button.title, filled];
+  const struck = button.querySelector('svg path[d="m2 2 12 12"]') !== null;
+  return [button.textContent, button.title, struck];
 }
 
-it("a channel the human already subscribes to shows a filled bell tooltipped Subscribed, and another an outlined one tooltipped Subscribe", {
+it("a channel the human already subscribes to shows a plain bell tooltipped Subscribed, and another a struck-through one tooltipped Subscribe", {
   timeout: 5000,
 }, async () => {
   expect.hasAssertions();
@@ -82,8 +82,8 @@ it("a channel the human already subscribes to shows a filled bell tooltipped Sub
   const off = await bellOf("Subscribe", false);
 
   expect([on, off]).toStrictEqual([
-    ["", "Subscribed", true],
-    ["", "Subscribe", false],
+    ["", "Subscribed", false],
+    ["", "Subscribe", true],
   ]);
 
   close();
