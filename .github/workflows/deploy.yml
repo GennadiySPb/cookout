@@ -8,7 +8,8 @@
 # A workflow_dispatch on any other branch runs the same e2e and the deployed checks without
 # deploying the cookout; `restart: true` also restarts its machine first, and `handler: true`
 # deploys the example handler from that branch. If the cookout's deploy or the deployed checks fail,
-# `rollback` redeploys the image it ran before. Recipes: docs/verification.md ("Deploy it to Fly").
+# `rollback` redeploys the image it ran before, unless the deploy migrated the store past that image's
+# schema. Recipes: docs/verification.md ("Deploy it to Fly").
 name: Deploy
 
 on:
@@ -215,9 +216,11 @@ jobs:
       PREVIOUS_IMAGE: ${{ needs.deploy.outputs.previous-image }}
       FAILED_JOB: ${{ needs.deploy.result == 'failure' && 'deploy' || 'deployed' }}
     steps:
+      # Full history and tags, for scripts/rollback-schema.ts to read the newest deploy/* tag's migrations lists.
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -228,6 +231,12 @@ jobs:
           if [ -z "$PREVIOUS_IMAGE" ]; then
             echo "### Not rolled back: $FAILED_JOB failed on $failed, and no earlier image was recorded" >> "$GITHUB_STEP_SUMMARY"
             echo "::error::$FAILED_JOB failed on $failed, and there is no earlier image to roll back to"
+            exit 1
+          fi
+          # An image older than the store's schema refuses it on every boot (#1007), so a human decides.
+          if ! schema="$(node scripts/rollback-schema.ts)"; then
+            echo "### Not rolled back: $FAILED_JOB failed on $failed, and $PREVIOUS_IMAGE can't open the store: $schema" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$FAILED_JOB failed on $failed, and the run did not roll back to $PREVIOUS_IMAGE, which can't open the store: $schema"
             exit 1
           fi
           if flyctl deploy -a cookout --image "$PREVIOUS_IMAGE" --ha=false; then outcome="rolled back"; else outcome="FAILED to roll back"; fi
