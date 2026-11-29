@@ -51,13 +51,15 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           cache-name: static
-      # lint's baseline ratchet and drift's lint-config guard both judge the push's range.
+      # lint's baseline ratchet and drift's lint-config guard both judge the push's range, or on a
+      # pull request the whole pull request against its base: its `before` is the branch's previous
+      # head, which a force push leaves unreachable (#1030, ADR 0166).
       - name: Pick the lint baseline's base
         env:
+          EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-        run: |
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then BEFORE=HEAD^; fi
-          echo "BASE=$BEFORE" >> "$GITHUB_ENV"
+          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/lint-base.ts --event="$EVENT" --before="$BEFORE" --pull-request-base="$PULL_REQUEST_BASE" >> "$GITHUB_ENV"
       - name: pnpm check --job=lint
         env:
           NODE_COMPILE_CACHE: node_modules/.cache/node-compile
