@@ -100,6 +100,8 @@ function allAt(opacity: string): Looks {
   return { avatar: opacity, name: opacity, replies: opacity, text: opacity };
 }
 
+const CLOSED_LOOKS: Looks = { avatar: FADED, name: FULL, replies: FULL, text: FULL };
+
 async function unfolded(page: Page): Promise<void> {
   const channel = unique("browser-closed-thread-row");
   const token = await seeded(channel);
@@ -118,21 +120,23 @@ async function unfolded(page: Page): Promise<void> {
   await expect(rowOf(page, TEXTS.closedTitled)).toBeVisible();
 }
 
-test("a closed untitled thread's row fades its avatar, name, text and reply line and shows a Closed pill at full strength", async ({
+test("a closed untitled thread's row fades only its avatar, keeps its name, text and reply line at full strength and shows a Closed pill", async ({
   page,
 }) => {
   await unfolded(page);
 
-  expect(await looksOf(page, TEXTS.closedPlain)).toStrictEqual(allAt(FADED));
+  expect(await looksOf(page, TEXTS.closedPlain)).toStrictEqual(CLOSED_LOOKS);
   expect(await opacityOf(rowOf(page, TEXTS.closedPlain).getByText(CLOSED, { exact: true }))).toBe(FULL);
 });
 
-test("a closed titled thread's row fades its title too and shows a Closed pill at full strength", async ({ page }) => {
+test("a closed titled thread's row keeps its title at full strength, fades only its avatar and shows a Closed pill", async ({
+  page,
+}) => {
   await unfolded(page);
   const row = rowOf(page, TEXTS.closedTitled);
 
-  expect(await looksOf(page, TEXTS.closedTitled)).toStrictEqual(allAt(FADED));
-  expect(await opacityOf(row.getByRole("heading", { exact: true, name: CLOSED_TITLE }))).toBe(FADED);
+  expect(await looksOf(page, TEXTS.closedTitled)).toStrictEqual(CLOSED_LOOKS);
+  expect(await opacityOf(row.getByRole("heading", { exact: true, name: CLOSED_TITLE }))).toBe(FULL);
   expect(await opacityOf(row.getByText(CLOSED, { exact: true }))).toBe(FULL);
 });
 
