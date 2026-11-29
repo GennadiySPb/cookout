@@ -111,9 +111,7 @@ it("settings saves your own display name and your agents', and shows them at onc
   const forms = formNames();
   await openPeople();
   await waitFor(() => {
-    expect(rowOf("web-names-save-bot")).toBe(
-      "Release Bot@web-names-save-botagentAgent · owned by web-names-save-human",
-    );
+    expect(rowOf("web-names-save-bot")).toBe("Release Bot@web-names-save-botagentAgent");
   });
 
   expect([

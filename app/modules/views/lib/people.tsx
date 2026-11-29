@@ -1,15 +1,16 @@
-import { Chip, FilterField } from "../../design-system/controls.tsx";
-import type { Identity, IdentityName } from "../../sdk/index.ts";
-import type { KindChoice, Layout } from "../../layout/index.ts";
-import { Pane, PaneHeader, Toolbar } from "../../design-system/layout.tsx";
+import { Pane, PaneHeader } from "../../design-system/layout.tsx";
+import { active, countsOf, named, ofKind, pageOf } from "./people-filters.ts";
+import { routeAt, usePeopleControls } from "./use-people-controls.ts";
 import type { Identities } from "../../composer/index.ts";
+import type { IdentityName } from "../../sdk/index.ts";
 import type { Keymap } from "../../keymap/index.ts";
-import { KindFilter } from "./kind-filter.tsx";
+import type { Layout } from "../../layout/index.ts";
 import { PeopleRows } from "./people-rows.tsx";
+import { PeopleToolbar } from "./people-toolbar.tsx";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 
-const TEXT = { deactivated: "Show deactivated", filter: "Filter by name", title: "People & agents" } as const;
+const TEXT = { title: "People & agents" } as const;
 
 interface PeopleProps {
   readonly identities: Identities;
@@ -17,51 +18,36 @@ interface PeopleProps {
   readonly layout: Layout;
   readonly me: IdentityName;
   readonly open: IdentityName | null;
-}
-
-function ofKind(listed: readonly Identity[], kind: KindChoice): readonly Identity[] {
-  return listed.filter((identity) => kind === "all" || identity.kind === kind);
-}
-
-function active(listed: readonly Identity[], showDeactivated: boolean): readonly Identity[] {
-  return listed.filter((identity) => showDeactivated || identity.deactivated !== true);
-}
-
-function named(listed: readonly Identity[], filter: string): readonly Identity[] {
-  const text = filter.trim().toLowerCase();
-  return listed.filter((identity) =>
-    [identity.name, identity.displayName ?? ""].some((each) => each.toLowerCase().includes(text)),
-  );
-}
-
-function countsOf(listed: readonly Identity[]): Readonly<Record<KindChoice, number>> {
-  return {
-    agent: ofKind(listed, "agent").length,
-    all: listed.length,
-    human: ofKind(listed, "human").length,
-  };
+  readonly page: number;
 }
 
 export function PeopleView(props: PeopleProps): ReactNode {
-  const { layout } = props;
+  const { layout, me, open } = props;
   const everyone = useSyncExternalStore(props.identities.subscribe, props.identities.snapshot);
   const state = useSyncExternalStore(layout.subscribe, layout.snapshot);
-  const listed = active(everyone, state.showDeactivated);
-  const matching = named(listed, state.identityFilter);
-  const shown = ofKind(matching, state.identityKind);
-  const handleEdit = layout.filterIdentities;
-  const handleToggle = layout.toggleDeactivated;
+  const listed = active({ listed: everyone, showDeactivated: state.showDeactivated });
+  const matching = named({ filter: state.identityFilter, listed });
+  const shown = pageOf({ asked: props.page, shown: ofKind({ kind: state.identityKind, listed: matching, me }) });
+  const controls = usePeopleControls({ layout, open, page: props.page });
   return (
     <Pane>
       <PaneHeader description={`${String(listed.length)} identities`} sans title={TEXT.title} />
-      <Toolbar>
-        <FilterField label={TEXT.filter} onEdit={handleEdit} value={state.identityFilter} />
-        <KindFilter counts={countsOf(matching)} layout={layout} value={state.identityKind} />
-        <Chip onClick={handleToggle} pressed={state.showDeactivated}>
-          {TEXT.deactivated}
-        </Chip>
-      </Toolbar>
-      <PeopleRows keymap={props.keymap} listed={everyone} me={props.me} open={props.open} shown={shown} />
+      <PeopleToolbar
+        controls={controls}
+        counts={countsOf({ listed: matching, me })}
+        filter={state.identityFilter}
+        kind={state.identityKind}
+        showDeactivated={state.showDeactivated}
+        shown={shown}
+      />
+      <PeopleRows
+        keymap={props.keymap}
+        listed={everyone}
+        me={me}
+        open={open}
+        route={routeAt({ open, page: shown.page })}
+        shown={shown.rows}
+      />
     </Pane>
   );
 }
