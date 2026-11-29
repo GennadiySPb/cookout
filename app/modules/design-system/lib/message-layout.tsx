@@ -30,7 +30,7 @@ export function MessageLayout(parts: MessageLayoutParts): ReactNode {
             time={time}
           />
         )}
-        <div className={`flex min-w-0 flex-col gap-1 ${faded}`}>{parts.children}</div>
+        <div className="flex min-w-0 flex-col gap-1">{parts.children}</div>
       </div>
       <HoverButtons
         actionHref={parts.actionHref}

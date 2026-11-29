@@ -36,7 +36,7 @@ export function ItemArticle(parts: ItemArticleParts): ReactNode {
         ref={article}
         tabIndex={FOCUSABLE}
       >
-        {message.title !== null && <ThreadTitle closed={message.closed} title={message.title} />}
+        {message.title !== null && <ThreadTitle title={message.title} />}
         <MessageLayout
           actionHref={message.actionHref}
           actionLabel={message.actionLabel}
