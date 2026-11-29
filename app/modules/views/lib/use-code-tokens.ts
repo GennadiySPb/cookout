@@ -5,11 +5,9 @@ interface Highlighted extends CodeRequest {
   readonly tokens: readonly CodeToken[];
 }
 
-interface Showing {
-  readonly request: CodeRequest;
-  readonly isShown: () => boolean;
-  readonly show: (highlighted: Highlighted) => void;
-}
+type Show = (highlighted: Highlighted) => void;
+
+let highlighting = Promise.resolve();
 
 async function tokensOf(request: CodeRequest): Promise<readonly CodeToken[] | null> {
   try {
@@ -20,9 +18,10 @@ async function tokensOf(request: CodeRequest): Promise<readonly CodeToken[] | nu
   }
 }
 
-async function highlightWhenLoaded({ isShown, request, show }: Showing): Promise<void> {
+async function highlightAfter(previous: Promise<void>, request: CodeRequest, show: Show): Promise<void> {
+  await previous;
   const tokens = await tokensOf(request);
-  if (tokens !== null && isShown()) {
+  if (tokens !== null) {
     show({ ...request, tokens });
   }
 }
@@ -31,15 +30,7 @@ function useCodeTokens(request: CodeRequest): readonly CodeToken[] | null {
   const { language, text } = request;
   const [highlighted, setHighlighted] = useState<Highlighted | null>(null);
   useEffect(() => {
-    let loading: Promise<void> | null = null;
-    loading = highlightWhenLoaded({
-      isShown: () => loading !== null,
-      request: { language, text },
-      show: setHighlighted,
-    });
-    return (): void => {
-      loading = null;
-    };
+    highlighting = highlightAfter(highlighting, { language, text }, setHighlighted);
   }, [language, text]);
   if (highlighted === null || highlighted.language !== language || highlighted.text !== text) {
     return null;

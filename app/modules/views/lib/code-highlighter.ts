@@ -1,7 +1,7 @@
 import type { HighlighterCore, ThemedToken } from "shiki/core";
 import { createCssVariablesTheme, createHighlighterCore } from "shiki/core";
-import { GRAMMARS } from "./code-grammars.ts";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import { grammarOf } from "./code-grammars.ts";
 
 const THEME = "cookout";
 const VARIABLE = /^var\(--shiki-(?:token-)?(?<name>[a-z-]+)\)$/u;
@@ -55,11 +55,7 @@ function placed(lines: readonly ShikiLine[]): readonly CodeToken[] {
 
 async function codeTokens({ language, text }: CodeRequest): Promise<readonly CodeToken[]> {
   const loaded = await highlighter;
-  const grammar = GRAMMARS[language];
-  if (typeof grammar !== "function") {
-    return [{ at: START, content: text, kind: PLAIN }];
-  }
-  await loaded.loadLanguage(grammar);
+  await loaded.loadLanguage(grammarOf(language));
   return placed(loaded.codeToTokensBase(text, { lang: language, theme: THEME }));
 }
 

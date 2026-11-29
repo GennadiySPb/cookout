@@ -57,4 +57,13 @@ const GRAMMARS: Readonly<Record<string, LoadGrammar>> = {
   },
 };
 
-export { GRAMMARS };
+async function noGrammar(): Promise<Grammar> {
+  const grammar: Grammar = await Promise.resolve({ default: [] });
+  return grammar;
+}
+
+function grammarOf(language: string): LoadGrammar {
+  return GRAMMARS[language] ?? noGrammar;
+}
+
+export { grammarOf };
