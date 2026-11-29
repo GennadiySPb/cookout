@@ -7,7 +7,6 @@ interface LinkRedeemed {
   readonly link: string;
   readonly url: string;
   readonly name?: string;
-  readonly headers?: Readonly<Record<string, string>>;
 }
 
 interface Redemption {
@@ -50,8 +49,7 @@ function linkIn(lines: readonly string[]): string {
 
 async function sessionFromLoginLink(redeemed: LinkRedeemed): Promise<string> {
   const { body, path } = redemptionOf(redeemed);
-  const { headers = {} } = redeemed;
-  const answer = await request({ baseUrl: redeemed.url, body, headers, method: "POST", path });
+  const answer = await request({ baseUrl: redeemed.url, body, method: "POST", path });
   const session = sessionCookieOf(answer.headers);
   if (session === "") {
     throw new Error(`the link gave no session: ${String(answer.status)} ${answer.text}`);

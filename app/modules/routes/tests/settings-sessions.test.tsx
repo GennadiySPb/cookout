@@ -1,15 +1,12 @@
-import { adminClient, anonymousClient, clientWith, newIdentity } from "./identities.ts";
+import { anonymousClient, clientWith, newIdentity } from "./identities.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { inDialog, inPane, inSettings } from "./regions.ts";
 import { APPROVE } from "./approved-login.ts";
 import type { CookoutClient } from "../../sdk/index.ts";
+import { firefoxSession } from "./browser-session.ts";
 import { openAt } from "./render.tsx";
 import { refusalOf } from "../../sdk/index.ts";
-import { sessionFromLoginLink } from "../../../../scripts/lib/login-link-session.ts";
-import { webTestCookout } from "../../../../scripts/web-test-server.ts";
-
-const FIREFOX_ON_LINUX = "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
 
 interface Devices {
   readonly human: CookoutClient;
@@ -79,15 +76,6 @@ it("settings lists your sessions with kind, made, last used and what approved ea
 
   close();
 });
-
-async function firefoxSession(name: string): Promise<string> {
-  const { loginLink } = await adminClient().createIdentity({ kind: "human", name });
-  return sessionFromLoginLink({
-    headers: { "user-agent": FIREFOX_ON_LINUX },
-    link: loginLink.link,
-    url: webTestCookout().url,
-  });
-}
 
 it("each session says what made it: the browser and OS it signed in from, or the cookout CLI and its host", {
   timeout: 5000,
