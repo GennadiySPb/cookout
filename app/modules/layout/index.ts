@@ -11,8 +11,8 @@
  * following a link in it. `collapsed` is whether the sidebar is collapsed to
  * a narrow rail on a wide screen; `toggleCollapsed` flips it and keeps it in
  * the browser's storage, so a reload keeps it. `identityFilter` and `identityKind` narrow the
- * directory of identities: the text a name must contain, and `all`, `human`
- * or `agent`; `filterIdentities` and `showKind` set them. `showDeactivated`
+ * directory of identities: the text a name must contain, and `all`, `human`,
+ * `agent` or `mine` (the agents the person owns); `filterIdentities` and `showKind` set them. `showDeactivated`
  * is whether it lists Deactivated identities too, which `toggleDeactivated`
  * flips. `threadWidth` is the width, in pixels, of the open thread panel on a
  * wide screen, whether the thread was opened from a channel or the Inbox,
@@ -35,7 +35,7 @@ import { storageKeys } from "../browser-storage/index.ts";
 
 const themeChoices = ["system", "light", "dark"] as const;
 
-type KindChoice = "all" | IdentityKind;
+type KindChoice = "all" | IdentityKind | "mine";
 
 interface LayoutState {
   readonly theme: ThemeChoice;
@@ -219,7 +219,7 @@ export { sidebarWidths };
 /** One of the theme choices. */
 export type ThemeChoice = (typeof themeChoices)[number];
 
-/** Which kind of identity the directory shows: every identity, or one kind. */
+/** Which kind of identity the directory shows: every identity, one kind, or the agents the person owns. */
 export type { KindChoice };
 
 /** The layout store. `subscribe` and `snapshot` are the two halves `useSyncExternalStore` takes. */

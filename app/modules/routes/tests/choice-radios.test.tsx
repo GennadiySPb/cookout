@@ -32,6 +32,7 @@ it("the People kind filter and the Settings theme choice are radio groups, with 
       ["all", true],
       ["human", false],
       ["agent", false],
+      ["mine", false],
     ],
     [
       ["system", true],
