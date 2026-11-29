@@ -463,6 +463,10 @@ env $(cat /tmp/cookout-built.env) COOKOUT_TOKEN=$(jq -r '.identities[] | select(
 
 `#deploys` shows `Subscribed` and `#general` `Subscribe`; after the click `#general` shows `Subscribed` and the command prints `["deploys","general"]`, and a new top-level message in `general` from someone else reaches her inbox as `subscribed-channel`. Clicking `Subscribed` on `#deploys` turns it back to `Subscribe` and drops `deploys` from the list.
 
+## Link channels with `#`
+
+In the web UI, on a fresh seed logged in as `grace` (the "Log in to the web UI" recipe), open `#general` and type `#` in the message box: a `Channel suggestions` list opens over the box with `#deploys` first (she subscribes to it), then the other channels by name. Type `#ge` and it narrows to `#general`; Tab or Enter puts `#general ` in the box, and Escape closes the list instead. `abc#` (a `#` inside a word) opens nothing. Send `See #deploys, not #nowhere, and \`#deploys\``: in the shown message only the first `#deploys`is a link,`#nowhere`(no such channel) and the one in inline code stay text, and clicking the link, or focusing it with Tab and pressing Enter, opens`#deploys`. Create a channel from the CLI while the page is open and a message naming it starts linking without a reload. A channel link mentions nobody and subscribes nobody: `message get`on the sent message shows`"mentions": []`, and no inbox gains an item for it (#1016).
+
 ## Watch the live stream
 
 `GET /v1/events` is one Server-Sent Events stream per connection, with the bearer token. It opens with a `: open` comment, then sends each new inbox item the moment another identity posts it: `event: inbox-item`, `id:` the message ID, and `data:` `{ "type": "inbox-item", "item" }` as JSON. The caller's own posts never arrive. Watch as `triage-agent` in one terminal (the `triage` env file is made in the inbox recipe above), and mention it as the admin in another:
