@@ -40,7 +40,7 @@ import type { ThreadRoute } from "./lib/thread-route.ts";
 import { isChannelName } from "../channels/index.ts";
 import { isIdentityName } from "../identities/index.ts";
 
-const settingsSections = ["profile", "theme", "agents", "session"] as const;
+const settingsSections = ["profile", "theme", "display", "agents", "session"] as const;
 
 type SettingsSection = (typeof settingsSections)[number];
 

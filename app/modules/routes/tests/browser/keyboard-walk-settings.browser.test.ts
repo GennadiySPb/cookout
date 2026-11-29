@@ -56,6 +56,21 @@ function profileAndThemeSteps(page: Page): readonly Step[] {
   ];
 }
 
+function wrapCode(page: Page, checked: boolean): Locator {
+  return inPane(page).getByRole("switch", { checked, exact: true, name: "Wrap code" });
+}
+
+function displaySteps(page: Page): readonly Step[] {
+  const wrapped = page.locator("html[data-wrap-code]");
+  return [
+    { focused: link(page, "Display"), keys: "Tab" },
+    ...sectionSteps(page, "Display"),
+    { focused: wrapCode(page, false), keys: "Tab" },
+    { focused: wrapCode(page, true), keys: "Space", shows: [wrapped] },
+    { focused: wrapCode(page, false), gone: [wrapped], keys: "Enter" },
+  ];
+}
+
 function agentSteps(page: Page, agent: string): readonly Step[] {
   const card = inPane(page).getByRole("group", { exact: true, name: `@${agent}` });
   const expiry = card.getByRole("textbox", { exact: true, name: "Expires in" });
@@ -111,7 +126,7 @@ function sessionSteps(page: Page): readonly Step[] {
   ];
 }
 
-test("Settings by keyboard alone: each section, display names, the theme choice, creating an agent, making it a key shown once, and logging out", async ({
+test("Settings by keyboard alone: each section, display names, the theme choice, the Display toggles, creating an agent, making it a key shown once, and logging out", async ({
   page,
 }) => {
   await copiesRecorded(page);
@@ -121,6 +136,11 @@ test("Settings by keyboard alone: each section, display names, the theme choice,
   await link(page, "Profile").focus();
   await walk({
     page,
-    steps: [...profileAndThemeSteps(page), ...agentSteps(page, `${me}-made`), ...sessionSteps(page)],
+    steps: [
+      ...profileAndThemeSteps(page),
+      ...displaySteps(page),
+      ...agentSteps(page, `${me}-made`),
+      ...sessionSteps(page),
+    ],
   });
 });

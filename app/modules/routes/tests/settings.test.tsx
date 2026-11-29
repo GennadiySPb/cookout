@@ -49,7 +49,7 @@ it("the sidebar's Settings link opens the settings page, with a heading for each
     screen.getByRole("heading", { level: 1, name: "Settings" }).textContent,
     sectionHeadings(),
     inSidebar().queryByRole("button", { name: "Settings" }),
-  ]).toStrictEqual(["#/settings", "page", "Settings", ["Profile", "Theme", "My agents", "Sessions"], null]);
+  ]).toStrictEqual(["#/settings", "page", "Settings", ["Profile", "Theme", "Display", "My agents", "Sessions"], null]);
 
   close();
 });
@@ -110,6 +110,66 @@ it("choosing System leaves the theme to the operating system's setting", { timeo
   fireEvent.click(screen.getByRole("radio", { name: "System" }));
 
   expect([dark, themeSet(), chosenTheme()]).toStrictEqual(["dark", null, ["System"]]);
+
+  close();
+});
+
+function wrapCodeSwitch(): HTMLElement {
+  return inSettings().getByRole("switch", { name: "Wrap code" });
+}
+
+type Shown = readonly [string | null, string | null, boolean];
+
+function textWithId(id: string | null): string | null {
+  const found = globalThis.document.querySelector(`[id="${id ?? ""}"]`);
+  if (found === null) {
+    return null;
+  }
+  return found.textContent;
+}
+
+function wrapCodeShown(): Shown {
+  const toggle = wrapCodeSwitch();
+  return [
+    toggle.getAttribute("aria-checked"),
+    textWithId(toggle.getAttribute("aria-describedby")),
+    Object.hasOwn(globalThis.document.documentElement.dataset, "wrapCode"),
+  ];
+}
+
+async function displayOpened(): Promise<() => void> {
+  const close = openAt({ client: adminClient(), hash: "#/settings/display" });
+  await inSettings().findByRole("heading", { level: 2, name: "Display" });
+  return close;
+}
+
+async function turnedOnThenLeft(): Promise<readonly Shown[]> {
+  const close = await displayOpened();
+  const before = wrapCodeShown();
+  fireEvent.click(wrapCodeSwitch());
+  const on = wrapCodeShown();
+  close();
+  return [before, on];
+}
+
+const HINT = "Wrap long lines in code blocks instead of scrolling sideways";
+
+it("the settings page's Display section has Wrap code, off, which turns on at once and is remembered", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const [before, on] = await turnedOnThenLeft();
+  const close = await displayOpened();
+  const remembered = wrapCodeShown();
+  fireEvent.click(wrapCodeSwitch());
+
+  expect([before, on, remembered, wrapCodeShown()]).toStrictEqual([
+    ["false", HINT, false],
+    ["true", HINT, true],
+    ["true", HINT, true],
+    ["false", HINT, false],
+  ]);
 
   close();
 });

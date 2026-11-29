@@ -1,19 +1,20 @@
+import type { DisplayToggles, Layout } from "../../layout/index.ts";
 import { AgentAndSessionSections } from "./agent-and-session-sections.tsx";
 import type { Composer } from "../../composer/index.ts";
 import { DisplayNames } from "./display-names.tsx";
 import type { IdentityName } from "../../sdk/index.ts";
-import type { Layout } from "../../layout/index.ts";
 import { PageSection } from "../../design-system/layout.tsx";
 import type { ReactNode } from "react";
 import type { SessionList } from "../../board/index.ts";
 import type { SettingsSection } from "../../paths/index.ts";
-import { ThemeChoice } from "./theme-choice.tsx";
+import { ThemeAndDisplaySections } from "./theme-and-display-sections.tsx";
 import { hrefOf } from "../../paths/index.ts";
 
-const TEXT = { profile: "Profile", theme: "Theme" } as const;
+const TEXT = { profile: "Profile" } as const;
 
 interface SettingsSectionsProps {
   readonly composer: Composer;
+  readonly displayToggles: DisplayToggles;
   readonly layout: Layout;
   readonly me: IdentityName;
   readonly section: SettingsSection | null;
@@ -32,13 +33,7 @@ export function SettingsSections(props: SettingsSectionsProps): ReactNode {
       >
         <DisplayNames composer={composer} me={me} />
       </PageSection>
-      <PageSection
-        focused={section === "theme"}
-        href={hrefOf({ name: "settings", section: "theme" })}
-        label={TEXT.theme}
-      >
-        <ThemeChoice layout={props.layout} />
-      </PageSection>
+      <ThemeAndDisplaySections displayToggles={props.displayToggles} layout={props.layout} section={section} />
       <AgentAndSessionSections
         identities={composer.identities}
         me={me}

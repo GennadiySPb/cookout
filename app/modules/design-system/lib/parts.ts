@@ -181,6 +181,14 @@ interface ChoiceGroupParts {
   readonly onChoose: (value: string) => void;
 }
 
+interface SwitchFieldParts {
+  readonly label: string;
+  readonly hint: string;
+  readonly value: string;
+  readonly on: boolean;
+  readonly onTurn: (value: string, on: boolean) => void;
+}
+
 interface AuthorParts extends AvatarParts {
   readonly shown: string;
   readonly handle: string | null;
@@ -270,6 +278,7 @@ export type {
   PaneHeaderParts,
   PressButtonParts,
   PillParts,
+  SwitchFieldParts,
   SidebarParts,
   WorkspaceParts,
   DataAreaParts,
