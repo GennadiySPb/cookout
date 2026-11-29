@@ -44,7 +44,7 @@ function activityOf(message: TopLevelMessage): string {
 
 function leastActiveFirst(one: TopLevelMessage, other: TopLevelMessage): number {
   const [oneAt, otherAt] = [activityOf(one), activityOf(other)];
-  return Number(oneAt > otherAt) - Number(oneAt < otherAt) || one.id - other.id;
+  return Number(oneAt > otherAt) - Number(oneAt < otherAt);
 }
 
 interface Sorting {

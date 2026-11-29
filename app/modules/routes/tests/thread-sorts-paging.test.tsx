@@ -3,6 +3,7 @@ import { feedShows, olderRepliedIn, sortOpened, sortedBy } from "./thread-sortin
 import { alertSaying } from "./alerts.ts";
 import { fireEvent } from "@testing-library/react";
 import { inPane } from "./regions.ts";
+import { openAt } from "./render.tsx";
 import { postedIn } from "./feed.ts";
 import { revocableView } from "./identities.ts";
 
@@ -40,6 +41,19 @@ it("a refused sorted page says the messages couldn't load", { timeout: 10_000 },
     "textContent",
     expect.stringMatching(/^Couldn't load the messages \(token_unknown\)/u),
   );
+
+  close();
+});
+
+it("with no browser storage the chosen sort still holds while the channel is open", { timeout: 10_000 }, async () => {
+  expect.hasAssertions();
+
+  const texts = ["Older.", "Newer."];
+  const posted = await olderRepliedIn({ channel: "web-sort-unkept", texts });
+  const close = openAt({ client: posted.reader, hash: `#/channels/${posted.channel}` });
+  await sortedBy("Recently active");
+
+  await feedShows({ shown: ["Newer.", "Older."], texts });
 
   close();
 });
