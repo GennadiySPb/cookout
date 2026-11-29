@@ -158,3 +158,26 @@ it("links and # suggestions come only from the viewer's own channel list: a chan
 
   await close();
 });
+
+function refusingChannels(client: CookoutClient): CookoutClient {
+  return {
+    ...client,
+    listChannels: async (): Promise<ListChannelsResponse> => {
+      await client.whoami();
+      throw new Error("The channel list is down");
+    },
+  };
+}
+
+it("while the channel list can't load, a message's #name stays text", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  await postedIn({ channel: "chlink-no-list", text: "Still #chlink-no-list" });
+  const close = openAt({ client: refusingChannels(adminClient()), hash: "#/channels/chlink-no-list" });
+
+  await inSidebar().findByText(/The channel list is down/u);
+
+  await expect(shownIn("p", "Still")).resolves.toStrictEqual([]);
+
+  close();
+});
