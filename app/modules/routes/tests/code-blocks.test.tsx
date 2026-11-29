@@ -1,4 +1,5 @@
 import { adminClient, newIdentity } from "./identities.ts";
+import { clockStopped, clockTickingOnEveryRead } from "./clock.ts";
 import { expect, it } from "vitest";
 import { inPane } from "./regions.ts";
 import { openAt } from "./render.tsx";
@@ -7,6 +8,7 @@ import { waitFor } from "@testing-library/react";
 const FENCE = "```";
 const ONE_BLOCK = 1;
 const TWO_BLOCKS = 2;
+const TERMS_PAST_THE_TIME_LIMIT = 1000;
 const EVERY_LANGUAGE: readonly (readonly [string, string])[] = [
   ["tsx", "const view = <p>hi</p>;"],
   ["JS", "let count = 1;"],
@@ -59,6 +61,7 @@ async function highlighted(shown: Shown, blocks: number): Promise<void> {
 it("a ts code block shows its keywords, strings and comments as highlighted tokens", { timeout: 5000 }, async () => {
   expect.hasAssertions();
 
+  clockStopped();
   const code = 'const greeting = "hello"; // say it\n';
   const shown = await shownMessage("web-code-ts", `Look:\n\n${FENCE}ts\n${code}${FENCE}`, "Look:");
   await highlighted(shown, ONE_BLOCK);
@@ -69,6 +72,25 @@ it("a ts code block shows its keywords, strings and comments as highlighted toke
     shown.texts('[data-token="comment"]'),
     shown.texts("pre code"),
   ]).toStrictEqual([["const", "="], ['"hello"'], ["// say it"], [code]]);
+
+  shown.close();
+});
+
+it("a ts code block whose tokenizing runs out of time shows every line plain, none cut short", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  clockTickingOnEveryRead();
+  const terms = Array.from({ length: TERMS_PAST_THE_TIME_LIMIT }, () => "a").join(" + ");
+  const code = `const greeting = "hello";\nconst sum = ${terms};\n`;
+  const shown = await shownMessage("web-code-slow", `Slow:\n\n${FENCE}ts\n${code}${FENCE}`, "Slow:");
+  await highlighted(shown, ONE_BLOCK);
+
+  expect([shown.texts('pre [data-token]:not([data-token="foreground"])'), shown.texts("pre code")]).toStrictEqual([
+    [],
+    [code],
+  ]);
 
   shown.close();
 });
