@@ -23,6 +23,11 @@
  * wide screen while it isn't collapsed; `resizeSidebar` sets it, kept within
  * `sidebarWidths`' `min` and `max`, and keeps it in the browser's storage, so
  * a reload keeps it.
+ *
+ * `createDisplayToggles` makes Settings' Display store (#1022): `displayToggles`
+ * lists each on/off toggle's `name`, `label` and `hint`, its key in
+ * browser-storage's `displayToggleKeys`; `turn(name, on)` keeps it while on and
+ * marks the root with its attribute (`data-wrap-code`), which the CSS follows.
  */
 import type { BrowserStorage } from "../browser-storage/index.ts";
 import type { IdentityKind } from "../sdk/index.ts";
@@ -291,3 +296,5 @@ export function createLayout(options: LayoutOptions): Layout {
     },
   };
 }
+
+export * from "./lib/display-toggles.ts";

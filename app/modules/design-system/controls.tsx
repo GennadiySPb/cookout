@@ -2,6 +2,8 @@
  * The design system's controls: buttons, forms, fields, boxes and dialogs (`layout.tsx` has the design system as a whole).
  *
  * - `BellToggle` is a bell icon button that is on (filled) or off (outlined), named and tooltipped by `label`, such as a channel's Subscribe.
+ * - `SwitchField` is a labelled switch, on or off (`on`), with a one-line `hint` read out as its description; a click,
+ *   or Space or Enter on it, calls `onTurn` with its `value` and the state it turns to.
  * - `SortMenu` is an icon button, named and tooltipped by `label`, that opens a menu of a few `choices` to sort by,
  *   the chosen one (`value`) checked; the arrows move through it, Enter or Space chooses (`onChoose`) and Escape
  *   closes it, giving focus back to the button.
@@ -61,6 +63,7 @@ export {
   InputField,
   DividerButton,
   BellToggle,
+  SwitchField,
   SortMenu,
   PickField,
   PromptForm,

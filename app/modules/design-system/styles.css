@@ -256,4 +256,21 @@
       color: var(--color-code-punctuation);
     }
   }
+
+  /* Wrap code, a Display toggle (#1022): every code block and inline code wraps instead of scrolling sideways. */
+  :root[data-wrap-code] .message-text {
+    & code {
+      overflow-wrap: anywhere;
+    }
+
+    & pre,
+    & pre code {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    & pre code[data-language="diff"] {
+      width: auto;
+    }
+  }
 }
