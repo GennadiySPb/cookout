@@ -59,10 +59,7 @@ function holderOf(connected: readonly unknown[]): Element | null {
 
 function nearestLeft(around: readonly unknown[]): unknown {
   const connected = connectedOf(around);
-  const part = connected.at(FIRST) ?? null;
-  if (part === null) {
-    return null;
-  }
+  const part = connected.at(FIRST) ?? globalThis.document.documentElement;
   return part.querySelector(FOCUSABLE) ?? nextControl(part, holderOf(connected));
 }
 

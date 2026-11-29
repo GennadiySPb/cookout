@@ -18,13 +18,12 @@ const TEXT = {
   title: "Create an agent",
 } as const;
 
+function isOpener(button: unknown): boolean {
+  return button instanceof Element && button.textContent === TEXT.title;
+}
+
 function opener(): Element | null {
-  for (const button of globalThis.document.querySelectorAll("header button")) {
-    if (button.textContent === TEXT.title) {
-      return button;
-    }
-  }
-  return null;
+  return [...globalThis.document.querySelectorAll("header button")].find((button: unknown) => isOpener(button)) ?? null;
 }
 
 interface CreateAgentDialogProps {
