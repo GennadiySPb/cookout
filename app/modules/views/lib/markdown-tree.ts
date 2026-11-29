@@ -1,3 +1,4 @@
+import { knownLanguage } from "./code-languages.ts";
 import { mentionPattern } from "../../messages/index.ts";
 
 const AT_SIGN = 1;
@@ -105,10 +106,14 @@ function isPlainText(lang: string | null | undefined): boolean {
 }
 
 function codeNode(node: MarkdownNode): MarkdownNode {
-  if (!isPlainText(node.lang)) {
+  if (isPlainText(node.lang)) {
+    return { ...node, data: { hName: "code", hProperties: { dataWrap: "" } } };
+  }
+  const language = knownLanguage(node.lang);
+  if (language === null) {
     return node;
   }
-  return { ...node, data: { hName: "code", hProperties: { dataWrap: "" } } };
+  return { ...node, data: { hName: "code", hProperties: { dataLanguage: language } } };
 }
 
 type ShowChild = (child: MarkdownNode, parent: string) => readonly MarkdownNode[];

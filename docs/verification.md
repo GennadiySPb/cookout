@@ -584,6 +584,16 @@ The SDK is `@ai-hero/cookout/sdk`; from a checkout, import `app/modules/sdk/inde
 env $(cat /tmp/cookout-dev.env) node --input-type=module -e 'import { createCookoutClient } from "./app/modules/sdk/index.ts"; const client = createCookoutClient(); console.log(await client.getThread(1));'
 ```
 
+## Check syntax highlighting in code blocks
+
+A fenced block in ts, tsx, js, jsx, json, bash/sh, diff, yaml, css, html, sql, md or python (or a usual alias such as `py`, `yml` or `zsh`) shows highlighted in the web; any other language, or none, stays plain monospace (#1017). Shiki loads only once such a block is on screen, so the first page load doesn't fetch it. Post one of each, then open the channel in the web:
+
+````sh
+env $(cat /tmp/cookout-dev.env) node app/main.ts message post general $'```ts\nconst greeting = "hello"; // hi\n```\n\n```diff\n@@ -1 +1 @@\n-old line\n+new line\n```\n\n```rust\nfn main() {}\n```'
+````
+
+The ts block shows coloured keywords, strings and comments; the diff block shows the `-` line on red and the `+` line on green, full width, with its `@@` line dimmed; the rust block stays plain. Switch the theme in Settings: the colours follow it. Before the first highlighted block appears, the DevTools Network tab lists no `code-highlighter-*.js`; it loads with the block. Selecting a block and copying it gives the text as typed, signs included.
+
 ## Check the web guards
 
 Every response carries a strict CSP and `X-Frame-Options: DENY`; a write from another site's `Origin` is refused with 403 `foreign_origin`, and a `Host` that isn't the server's own (`127.0.0.1`, `localhost` or `[::1]` at its port, or the address it listens on, or the host of `COOKOUT_PUBLIC_URL` when it is set) with 421 `foreign_host`, except at `/v1/health`, which answers any `Host` so a platform probe needs none. With `COOKOUT_PUBLIC_URL` unset and `FLY_APP_NAME` set, as on Fly, the public URL is `https://<FLY_APP_NAME>.fly.dev`; with both unset and `RENDER_EXTERNAL_URL` set, as on Render, it is `RENDER_EXTERNAL_URL`. A write from the `COOKOUT_PUBLIC_URL` origin counts as the server's own:

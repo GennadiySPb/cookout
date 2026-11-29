@@ -1,5 +1,6 @@
 import type { Components, Options } from "react-markdown";
 import Markdown from "react-markdown";
+import { MarkdownCode } from "./markdown-code.tsx";
 import { MarkdownLink } from "./markdown-link.tsx";
 import { MarkdownMention } from "./markdown-mention.tsx";
 import type { Message } from "../../sdk/index.ts";
@@ -16,6 +17,7 @@ type Plugins = NonNullable<Options["remarkPlugins"]>;
 
 const COMPONENTS: Components = {
   [LINK]: MarkdownLink,
+  code: MarkdownCode,
   h1: "strong",
   h2: "strong",
   h3: "strong",
