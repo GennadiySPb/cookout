@@ -9,6 +9,7 @@ const NARROW = { height: 900, width: 600 };
 const ONE_LINE = 1;
 const LONG_DESCRIPTION =
   "A description long enough to take every pixel the header has left, and then a great many more.";
+const STRIKE = 'svg path[d="m2 2 12 12"]';
 const LONG_NAME = "browser-a-channel-name-far-too-wide-for-the-header-on-a-narrow-screen";
 
 interface Fit {
@@ -63,13 +64,13 @@ test("the Subscribe bell is struck through until the person subscribes, then pla
   const { token } = await newIdentity({ kind: "human", name: unique("browser-bell-reader") });
   await adminClient().createChannel({ name: channel });
   await logInToChannels({ page, token, url: `/#/channels/${channel}` });
-  const strike = 'svg path[d="m2 2 12 12"]';
   const off = inPane(page).getByRole("button", { exact: true, name: "Subscribe", pressed: false });
 
-  await expect(off.locator(strike)).toBeAttached();
+  await expect(off.locator(STRIKE)).toBeAttached();
 
   await off.click();
   const on = inPane(page).getByRole("button", { exact: true, name: "Subscribed", pressed: true });
 
-  await expect(on.locator(strike)).not.toBeAttached();
+  await expect(on).toBeVisible();
+  await expect(on.locator(STRIKE)).not.toBeAttached();
 });
