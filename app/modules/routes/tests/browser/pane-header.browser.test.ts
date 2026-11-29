@@ -57,3 +57,19 @@ test("a title wider than the header truncates on one line, and the header's acti
 
   expect(await fitOf(page)).toStrictEqual({ lines: ONE_LINE, truncated: true });
 });
+
+test("the Subscribe bell is struck through until the person subscribes, then plain", async ({ page }) => {
+  const channel = unique("browser-bell");
+  const { token } = await newIdentity({ kind: "human", name: unique("browser-bell-reader") });
+  await adminClient().createChannel({ name: channel });
+  await logInToChannels({ page, token, url: `/#/channels/${channel}` });
+  const strike = 'svg path[d="m2 2 12 12"]';
+  const off = inPane(page).getByRole("button", { exact: true, name: "Subscribe", pressed: false });
+
+  await expect(off.locator(strike)).toBeAttached();
+
+  await off.click();
+  const on = inPane(page).getByRole("button", { exact: true, name: "Subscribed", pressed: true });
+
+  await expect(on.locator(strike)).not.toBeAttached();
+});
