@@ -1,14 +1,12 @@
 import type { Composer, ComposerOptions } from "../../composer/index.ts";
-import type { Reading, Unread } from "../../unread/index.ts";
-import { createReading, createUnread } from "../../unread/index.ts";
-import { handFocus, memoryStorage } from "../../testing/web.ts";
 import type { BoardStore } from "../../board/index.ts";
 import type { BrowserStorage } from "../../browser-storage/index.ts";
 import type { Live } from "../../testing/web.ts";
+import type { Unread } from "../../unread/index.ts";
 import { createBoardStore } from "../../board/index.ts";
 import { createComposer } from "../../composer/index.ts";
-import { createPageFocus } from "../../page-focus/index.ts";
-import { handClock } from "./hand-clock.ts";
+import { createUnread } from "../../unread/index.ts";
+import { memoryStorage } from "../../testing/web.ts";
 import { pngAvatarCrop } from "./avatar-crop.ts";
 import { slowCalls } from "./slow-calls.ts";
 import { webTestCookout } from "../../../../scripts/web-test-server.ts";
@@ -48,10 +46,6 @@ function composerFor({ boardStore, composer, storage }: ComposerOpening): Compos
   return composer ?? createComposer({ boardStore, crop: pngAvatarCrop, storage: storage ?? memoryStorage() });
 }
 
-function readingFor(reading: Reading | undefined): Reading {
-  return reading ?? createReading({ clock: handClock().clock, page: createPageFocus(handFocus().adapter) });
-}
-
 interface UnreadOpening {
   readonly unread: Unread | undefined;
   readonly boardStore: BoardStore;
@@ -70,4 +64,5 @@ export type { BoardStoreClient };
 export type { Unread } from "../../unread/index.ts";
 export type { Reading } from "../../unread/index.ts";
 export type { ComposerOptions } from "../../composer/index.ts";
-export { boardStoreFor, composerFor, readingFor, unreadFor };
+export { readingFor, stillReading } from "./reading-defaults.ts";
+export { boardStoreFor, composerFor, unreadFor };
