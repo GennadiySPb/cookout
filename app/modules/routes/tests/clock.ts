@@ -1,5 +1,6 @@
 import { onTestFinished, vi } from "vitest";
 import { openAt } from "./render.tsx";
+import { stillReading } from "./reading-defaults.ts";
 
 type Opening = Parameters<typeof openAt>[number];
 
@@ -17,5 +18,5 @@ export function clockStoppedAt(moment: string): void {
 
 export function openWithClockStopped(opening: Opening): () => void {
   clockStopped();
-  return openAt(opening);
+  return openAt({ reading: stillReading(), ...opening });
 }
