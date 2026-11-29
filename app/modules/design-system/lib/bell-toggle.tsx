@@ -1,6 +1,6 @@
 import { BellIcon } from "./bell-icon.tsx";
+import { BellOffIcon } from "./bell-off-icon.tsx";
 import type { BellToggleParts } from "./parts.ts";
-import { FilledBellIcon } from "./filled-bell-icon.tsx";
 import { ICON_BUTTON } from "./icon-button-style.ts";
 import type { ReactNode } from "react";
 
@@ -16,8 +16,8 @@ export function BellToggle(parts: BellToggleParts): ReactNode {
       title={parts.label}
       type="button"
     >
-      {parts.pressed && <FilledBellIcon />}
-      {!parts.pressed && <BellIcon />}
+      {parts.pressed && <BellIcon />}
+      {!parts.pressed && <BellOffIcon />}
     </button>
   );
 }
