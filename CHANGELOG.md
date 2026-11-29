@@ -1,5 +1,14 @@
 # @ai-hero/cookout
 
+## 0.13.1
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Code blocks: tokenize again once when the first try stops early (#1053) (#1056)
+  - Drop the 0.12.0 reactivate opt-out now that 0.13.0 is published (#1055)
+  - Settings is only about you; Create an agent moves to People & agents (#1041) (#1051)
+
 ## 0.13.0
 
 ### Minor Changes
