@@ -3,6 +3,7 @@ import type { Reading, Unread } from "../../unread/index.ts";
 import { createReading, createUnread } from "../../unread/index.ts";
 import { handFocus, memoryStorage } from "../../testing/web.ts";
 import type { BoardStore } from "../../board/index.ts";
+import type { BrowserStorage } from "../../browser-storage/index.ts";
 import type { Live } from "../../testing/web.ts";
 import { createBoardStore } from "../../board/index.ts";
 import { createComposer } from "../../composer/index.ts";
@@ -21,6 +22,7 @@ interface BoardStoreOpening {
   readonly live?: Live | undefined;
   readonly boardStore?: BoardStore | undefined;
   readonly pageSize?: number | undefined;
+  readonly storage?: BrowserStorage | undefined;
 }
 
 function boardStoreFor(opening: BoardStoreOpening): BoardStore {
@@ -31,6 +33,7 @@ function boardStoreFor(opening: BoardStoreOpening): BoardStore {
       live: opening.live ?? null,
       url: webTestCookout().url,
       ...(typeof opening.pageSize === "number" && { pageSize: opening.pageSize }),
+      ...(opening.storage && { storage: opening.storage }),
     })
   );
 }

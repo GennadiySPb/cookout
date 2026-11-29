@@ -1,6 +1,6 @@
 import type { ChannelName, MessageId } from "../../sdk/index.ts";
 import type { ChannelsState, WebhookCommandsState } from "./listed-slices.ts";
-import type { OwnClient, OwnParts, Schedules } from "./own-parts.ts";
+import type { OwnOptions, OwnParts, Schedules } from "./own-parts.ts";
 import type { ThreadPlace, Threads } from "./threads-part.ts";
 import type { BoardCalls } from "./board-calls.ts";
 import type { ChannelPages } from "./channel-pages.ts";
@@ -56,12 +56,6 @@ interface Own {
   readonly showing: (following: Following) => OwnShowing;
 }
 
-interface OwnOptions {
-  readonly client: OwnClient;
-  readonly pageSize: number;
-  readonly changed: () => void;
-}
-
 function followedBy({ follow, subscribe }: Following, show: (listener: () => void) => () => void): Subscribe {
   return (listener) => {
     follow();
@@ -97,6 +91,7 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
       loadOlder: pages.loadOlder,
       post: pages.post,
       showClosed: pages.showClosed,
+      sortThreads: pages.sortThreads,
       subscribeShowing: (name) => followedBy(following, () => pages.show(name)),
     },
     dismissNotice: own.dismissNotice,
@@ -137,5 +132,5 @@ function createOwn(options: OwnOptions): Own {
   };
 }
 
-export type { OwnClient } from "./own-parts.ts";
+export type { OwnClient, OwnOptions } from "./own-parts.ts";
 export { type OwnShowing, type OwnState, createOwn };

@@ -1,10 +1,18 @@
-import type { ChannelName, CookoutClient, MessageId, TopLevelMessage } from "../../sdk/index.ts";
+import type {
+  ChannelName,
+  CookoutClient,
+  ListMessagesQuery,
+  MessageId,
+  ThreadSort,
+  TopLevelMessage,
+} from "../../sdk/index.ts";
 import { NOTHING_DELETED, withDeletedKept } from "./message-deletions.ts";
 import { withEntry, withFresh } from "./messages-table.ts";
 import type { Held } from "./messages-held.ts";
 import { LOADING } from "./message-states.ts";
 import type { MessagesHeld } from "./messages-table.ts";
 import type { PageLoaded } from "./message-states.ts";
+import type { ThreadSorts } from "./thread-order.ts";
 import { failure } from "./failure.ts";
 import { newestSince } from "./newest-page.ts";
 
@@ -18,11 +26,16 @@ interface PageAt {
   readonly client: PagesClient;
   readonly name: ChannelName;
   readonly pageSize: number;
+  readonly sorts: ThreadSorts;
 }
 
 interface Page {
   readonly hasMore: boolean;
   readonly messages: readonly TopLevelMessage[];
+}
+
+interface SortedPage extends Page {
+  readonly cursor: string | null;
 }
 
 type PageChange = (page: PageLoaded) => PageLoaded;
@@ -49,10 +62,19 @@ function loadedIn(held: MessagesHeld, name: ChannelName): PageLoaded | null {
   return page;
 }
 
-function firstPage(page: Page): PageLoaded {
+function firstQuery(at: PageAt): ListMessagesQuery {
+  const sort = at.sorts.sortOf(at.name);
+  if (sort === "posted") {
+    return { limit: at.pageSize };
+  }
+  return { limit: at.pageSize, sort };
+}
+
+function firstPage(page: SortedPage, sort: ThreadSort): PageLoaded {
   return {
     call: { status: "idle" },
     callData: "",
+    cursor: page.cursor,
     deleted: NOTHING_DELETED,
     expanded: new Map(),
     hasMore: page.hasMore,
@@ -60,8 +82,20 @@ function firstPage(page: Page): PageLoaded {
     older: { status: "idle" },
     post: { status: "idle" },
     read: { status: "none" },
+    readIn: sort,
+    sort,
     status: "loaded",
   };
+}
+
+interface SortedRead {
+  readonly read: SortedPage;
+  readonly sort: ThreadSort;
+}
+
+function withSortedFirst(page: PageLoaded, { read, sort }: SortedRead): PageLoaded {
+  const ids = withDeletedKept({ before: page.ids, deleted: page.deleted, read: idsOf(read.messages) });
+  return { ...page, cursor: read.cursor, hasMore: read.hasMore, ids, older: { status: "idle" }, readIn: sort, sort };
 }
 
 function withNewest(page: PageLoaded, read: Page): PageLoaded {
@@ -106,10 +140,18 @@ interface Base {
 
 async function ackNewest(base: Base, messages: readonly TopLevelMessage[]): Promise<void> {
   await Promise.all(
-    messages.slice(NEWEST).map(async (newest) => {
-      await base.ack(newest.id);
-    }),
+    messages
+      .toSorted((one, other) => one.id - other.id)
+      .slice(NEWEST)
+      .map(async (newest) => {
+        await base.ack(newest.id);
+      }),
   );
+}
+
+function failedIn(at: PageAt, error: unknown): void {
+  const held = at.held.current();
+  at.held.put({ ...held, pages: withEntry({ key: at.name, map: held.pages, value: failure(error) }) });
 }
 
 async function loadNewestOf(base: Base): Promise<void> {
@@ -118,27 +160,40 @@ async function loadNewestOf(base: Base): Promise<void> {
     const page = await at.held.readInto({
       change: (held, read) => ({
         ...withFresh({ fresh: read, held }),
-        pages: withEntry({ key: at.name, map: held.pages, value: firstPage(read) }),
+        pages: withEntry({ key: at.name, map: held.pages, value: firstPage(read, at.sorts.sortOf(at.name)) }),
       }),
       request: async () => {
-        const read = await at.client.listMessages(at.name, { limit: at.pageSize });
+        const read = await at.client.listMessages(at.name, firstQuery(at));
         return read;
       },
     });
     await ackNewest(base, page.messages);
   } catch (error: unknown) {
-    const held = at.held.current();
-    at.held.put({ ...held, pages: withEntry({ key: at.name, map: held.pages, value: failure(error) }) });
+    failedIn(at, error);
   }
 }
 
-async function reloadNewestOf(base: Base): Promise<void> {
+async function reloadSortedOf(base: Base): Promise<void> {
   const { at } = base;
-  const shown = base.loaded();
-  if (shown === null) {
-    await loadNewestOf(base);
-    return;
+  try {
+    const page = await at.held.readInto({
+      change: (held, read) =>
+        base.changed((loaded) => withSortedFirst(loaded, { read, sort: at.sorts.sortOf(at.name) }))(
+          withFresh({ fresh: read, held }),
+        ),
+      request: async () => {
+        const read = await at.client.listMessages(at.name, firstQuery(at));
+        return read;
+      },
+    });
+    await ackNewest(base, page.messages);
+  } catch (error: unknown) {
+    failedIn(at, error);
   }
+}
+
+async function reloadPostedOf(base: Base, shown: PageLoaded): Promise<void> {
+  const { at } = base;
   try {
     const page = await at.held.readInto({
       change: (held, read) => base.changed((loaded) => withNewest(loaded, read))(withFresh({ fresh: read, held })),
@@ -153,25 +208,49 @@ async function reloadNewestOf(base: Base): Promise<void> {
   }
 }
 
-async function loadOlderOf(base: Base): Promise<void> {
-  const { at } = base;
+async function reloadNewestOf(base: Base): Promise<void> {
   const shown = base.loaded();
-  if (shown === null || !shown.hasMore) {
+  if (shown === null) {
+    await loadNewestOf(base);
     return;
   }
-  const before = Math.min(...shown.ids);
+  if (shown.sort !== "posted" || shown.readIn !== "posted") {
+    await reloadSortedOf(base);
+    return;
+  }
+  await reloadPostedOf(base, shown);
+}
+
+function olderQuery(at: PageAt, shown: PageLoaded | null): ListMessagesQuery | null {
+  if (shown === null || !shown.hasMore) {
+    return null;
+  }
+  const { cursor, ids, readIn } = shown;
+  if (readIn === "posted") {
+    return { before: Math.min(...ids), limit: at.pageSize };
+  }
+  return { limit: at.pageSize, sort: readIn, ...(cursor !== null && { cursor }) };
+}
+
+async function loadOlderOf(base: Base): Promise<void> {
+  const { at } = base;
+  const query = olderQuery(at, base.loaded());
+  if (query === null) {
+    return;
+  }
   base.update((page) => ({ ...page, older: { status: "loading" } }));
   try {
     await at.held.readInto({
       change: (held, read) =>
         base.changed((page) => ({
           ...page,
+          cursor: read.cursor,
           hasMore: read.hasMore,
           ids: [...idsOf(read.messages), ...page.ids],
           older: { status: "idle" },
         }))(withFresh({ fresh: read, held })),
       request: async () => {
-        const read = await at.client.listMessages(at.name, { before, limit: at.pageSize });
+        const read = await at.client.listMessages(at.name, query);
         return read;
       },
     });

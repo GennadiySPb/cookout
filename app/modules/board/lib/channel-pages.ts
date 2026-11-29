@@ -1,9 +1,10 @@
-import type { ChannelName, CookoutEvent, MessageId } from "../../sdk/index.ts";
+import type { ChannelName, CookoutEvent, MessageId, ThreadSort } from "../../sdk/index.ts";
 import type { Held, Queues } from "./messages-held.ts";
 import type { PageOps, PagesClient } from "./page-reads.ts";
 import type { CallRequest } from "./webhook-command-call.ts";
 import type { MessagesHeld } from "./messages-table.ts";
 import type { PostRequest } from "./page-calls.ts";
+import type { ThreadSorts } from "./thread-order.ts";
 import { pageCalls } from "./page-calls.ts";
 import { pageOps } from "./page-reads.ts";
 import { pageWithoutDeleted } from "./message-deletions.ts";
@@ -23,6 +24,7 @@ interface ChannelPages {
   readonly call: (name: ChannelName, request: CallRequest) => void;
   readonly editCallData: (name: ChannelName, data: string) => void;
   readonly loadOlder: (name: ChannelName) => void;
+  readonly sortThreads: (name: ChannelName, sort: ThreadSort) => void;
   readonly showClosed: (name: ChannelName, shown: ShownClosed) => void;
   readonly heard: (before: MessagesHeld, event: CookoutEvent) => void;
   readonly back: () => void;
@@ -33,6 +35,7 @@ interface PagesOptions {
   readonly client: PagesClient;
   readonly pageSize: number;
   readonly queues: Queues;
+  readonly sorts: ThreadSorts;
 }
 
 type Step = (ops: PageOps) => Promise<void>;
@@ -154,6 +157,13 @@ function createChannelPages(options: PagesOptions): ChannelPages {
           expanded.set(id, count);
         }
         return { ...page, expanded };
+      });
+    },
+    sortThreads: (name, sort) => {
+      options.sorts.keep(name, sort);
+      paging.ops(name).update((page) => ({ ...page, sort }));
+      paging.enqueue(name, async (ops) => {
+        await ops.reloadNewest();
       });
     },
   };

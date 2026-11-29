@@ -10,7 +10,8 @@
  * sidebar's widths. `keptTextKey({ identity, box })` is the key for the text an
  * identity has typed in one message box and not sent yet (#600), one key per
  * identity and box, so a box shows only its own text, and only to the
- * identity that typed it.
+ * identity that typed it. `threadSortKey(channel)` is the key for how a
+ * channel's threads are sorted in this browser (#1013), one key per channel.
  */
 
 /** The part of the browser's `Storage` a store reads and writes. */
@@ -37,4 +38,13 @@ export interface KeptTextOf {
  */
 export function keptTextKey(of: KeptTextOf): string {
   return `cookout-kept-text:${of.identity}:${of.box}`;
+}
+
+/**
+ * The key for the order a channel's threads are sorted in, in this browser.
+ * @param channel The channel's name.
+ * @returns The key.
+ */
+export function threadSortKey(channel: string): string {
+  return `cookout-thread-sort:${channel}`;
 }
