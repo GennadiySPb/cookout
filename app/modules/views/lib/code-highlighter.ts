@@ -1,5 +1,5 @@
-import type { HighlighterCore, ThemedToken } from "shiki/core";
-import { createCssVariablesTheme, createHighlighterCore } from "shiki/core";
+import type { Grammar, HighlighterCore, ThemedToken } from "shiki/core";
+import { createCssVariablesTheme, createHighlighterCore, tokenizeWithTheme } from "shiki/core";
 import type { Language } from "./code-grammars.ts";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { grammarOf } from "./code-grammars.ts";
@@ -49,10 +49,45 @@ function placed(lines: readonly ShikiLine[]): readonly CodeToken[] {
   return tokens;
 }
 
+interface LineResult {
+  readonly stoppedEarly: boolean;
+}
+
+function plainLines(text: string): readonly ShikiLine[] {
+  return text.split(LINE_BREAK).map((line) => [{ color: PLAIN, content: line }]);
+}
+
+function noticingStops<Line extends readonly unknown[], Result extends LineResult>(
+  tokenizeLine: (...line: Line) => Result,
+  noticeStop: () => void,
+): (...line: Line) => Result {
+  return (...line) => {
+    const result = tokenizeLine(...line);
+    if (result.stoppedEarly) {
+      noticeStop();
+    }
+    return result;
+  };
+}
+
 async function codeTokens({ language, text }: CodeRequest): Promise<readonly CodeToken[]> {
   const loaded = await highlighter;
   await loaded.loadLanguage(grammarOf(language));
-  return placed(loaded.codeToTokensBase(text, { lang: language, theme: THEME }));
+  const { theme, colorMap } = loaded.setTheme(THEME);
+  const grammar = loaded.getLanguage(language);
+  const stops: { stoppedEarly: boolean } = { stoppedEarly: false };
+  const watched: Grammar = {
+    name: grammar.name,
+    tokenizeLine: grammar.tokenizeLine.bind(grammar),
+    tokenizeLine2: noticingStops(grammar.tokenizeLine2.bind(grammar), () => {
+      stops.stoppedEarly = true;
+    }),
+  };
+  const lines = tokenizeWithTheme(text, watched, theme, colorMap, {});
+  if (stops.stoppedEarly) {
+    return placed(plainLines(text));
+  }
+  return placed(lines);
 }
 
 export { codeTokens };
