@@ -67,7 +67,7 @@ async function reloaded(page: Page): Promise<Scrolling> {
 }
 
 async function turnWrapCode(page: Page, channel: string, on: boolean): Promise<void> {
-  await page.goto("/#/settings/display");
+  await page.goto("/#/settings/appearance");
   await wrapCode(page).focus();
   await page.keyboard.press("Space");
 

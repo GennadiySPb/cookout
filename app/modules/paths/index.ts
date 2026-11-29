@@ -6,8 +6,10 @@
  * with that message in view and highlighted, `#/login`,
  * `#/people` the people and agents, `#/people/<name>` the same with that
  * identity's profile open (either ending in `?page=<n>` for the directory's page `n`), `#/settings` the settings page and
- * `#/settings/<section>` the same with the focus on that section (`profile`,
- * `theme`, `agents` or `session`), `#/channels/<name>`,
+ * `#/settings/<section>` the same with the focus on that section (`account`,
+ * `appearance` or `session`; the old `profile` and `agents` are `account`, and
+ * `theme` and `display` are `appearance`, whose `hrefOf` is the new section's
+ * link, so the page can replace an old link with it), `#/channels/<name>`,
  * `#/channels/<name>/threads/<id>`, `#/channels/<name>/threads/<id>/messages/<message id>`
  * the same thread scrolled to that message and highlighted (the thread's own ID for its
  * top-level message), `#/channels/<name>/schedules` the channel's Scheduled messages page and
@@ -34,21 +36,19 @@ import type { ChannelName, IdentityName } from "../sdk/index.ts";
 import { inboxHref, messageIdOf, selectionOf } from "./lib/thread-selection.ts";
 import { isPeopleRoute, pageOf, pageQuery, pagedRouteOf, withPage } from "./lib/people-route.ts";
 import { schedulesHref, schedulesMatch } from "./lib/schedules-route.ts";
+import { settingsHref, settingsMatch } from "./lib/settings-route.ts";
 import { threadHref, threadMatch } from "./lib/thread-route.ts";
 import type { InboxSelection } from "./lib/thread-selection.ts";
 import type { PeopleRoute } from "./lib/people-route.ts";
 import type { SchedulesRoute } from "./lib/schedules-route.ts";
+import type { SettingsRoute } from "./lib/settings-route.ts";
 import type { ThreadRoute } from "./lib/thread-route.ts";
 import { isChannelName } from "../channels/index.ts";
 import { isIdentityName } from "../identities/index.ts";
 
-const settingsSections = ["profile", "theme", "display", "agents", "session"] as const;
-
-type SettingsSection = (typeof settingsSections)[number];
-
 type Route =
   | { readonly name: "login" }
-  | { readonly name: "settings"; readonly section: SettingsSection | null }
+  | SettingsRoute
   | PeopleRoute
   | { readonly name: "inbox"; readonly selected: InboxSelection | null }
   | { readonly name: "channel"; readonly channel: ChannelName }
@@ -72,8 +72,6 @@ const INBOX = /^(?:#\/?|#\/inbox)?$/u;
 const INBOX_THREAD = /^#\/inbox\/(?<channel>[^/]+)(?:\/(?<thread>[^/]+))?$/u;
 const INBOX_MESSAGE = /^#\/inbox\/(?<channel>[^/]+)\/(?<thread>[^/]+)\/messages\/(?<message>[^/]+)$/u;
 const LOGIN = /^#\/login$/u;
-const SETTINGS = /^#\/settings$/u;
-const SECTION = /^#\/settings\/(?<section>[^/]+)$/u;
 const PEOPLE = /^#\/people$/u;
 const OLD_OPEN_THREADS = /^#\/threads(?:\/all)?$/u;
 const PROFILE = /^#\/people\/(?<identity>[^/]+(?:\/[^/]+)?)$/u;
@@ -99,15 +97,6 @@ function profileRoute(identity: string): Route {
     return MISSING;
   }
   return { identity, name: "profile" };
-}
-
-function sectionRoute(section: string): Route {
-  for (const each of settingsSections) {
-    if (each === section) {
-      return { name: "settings", section: each };
-    }
-  }
-  return MISSING;
 }
 
 function inboxRoute(channel: string, thread: string): Route {
@@ -140,8 +129,7 @@ const matchers: readonly Matcher[] = [
     inboxRoute(hash.replace(INBOX_THREAD, "$<channel>"), hash.replace(INBOX_THREAD, "$<thread>")),
   (hash) => INBOX_MESSAGE.test(hash) && inboxMessageRoute(hash),
   (hash) => LOGIN.test(hash) && { name: "login" },
-  (hash) => SETTINGS.test(hash) && { name: "settings", section: null },
-  (hash) => SECTION.test(hash) && sectionRoute(hash.replace(SECTION, "$<section>")),
+  settingsMatch,
   (hash) => PEOPLE.test(hash) && { name: "people" },
   (hash) => OLD_OPEN_THREADS.test(hash) && { name: "inbox", selected: null },
   (hash) => PROFILE.test(hash) && profileRoute(hash.replace(PROFILE, "$<identity>")),
@@ -152,13 +140,6 @@ const matchers: readonly Matcher[] = [
   threadMatch,
   schedulesMatch,
 ];
-
-function settingsHref(section: SettingsSection | null): string {
-  if (section === null) {
-    return "#/settings";
-  }
-  return `#/settings/${section}`;
-}
 
 function channelHref(route: Extract<Route, { readonly name: "channel" | "thread" }>): string {
   if (route.name === "channel") {
@@ -290,7 +271,8 @@ export function isLinkRoute(route: Route): route is LinkRoute {
   return route.name === "login-link" || route.name === "setup-link";
 }
 
-export type { LinkedRoute, LinkRoute, Place, Route, SettingsSection };
+export type { LinkedRoute, LinkRoute, Place, Route };
+export type { SettingsSection } from "./lib/settings-route.ts";
 export { pageOf } from "./lib/people-route.ts";
 export type { PeopleRoute } from "./lib/people-route.ts";
 export type { SchedulesRoute } from "./lib/schedules-route.ts";
