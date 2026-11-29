@@ -16,7 +16,6 @@ import type { ThreadSorts } from "./thread-order.ts";
 import { failure } from "./failure.ts";
 import { newestSince } from "./newest-page.ts";
 
-const NEWEST = -1;
 const NONE = 0;
 
 type PagesClient = Pick<CookoutClient, "ack" | "callCommand" | "createMessage" | "listMessages">;
@@ -138,17 +137,6 @@ interface Base {
   readonly ack: PageOps["ack"];
 }
 
-async function ackNewest(base: Base, messages: readonly TopLevelMessage[]): Promise<void> {
-  await Promise.all(
-    messages
-      .toSorted((one, other) => one.id - other.id)
-      .slice(NEWEST)
-      .map(async (newest) => {
-        await base.ack(newest.id);
-      }),
-  );
-}
-
 function failedIn(at: PageAt, error: unknown): void {
   const held = at.held.current();
   at.held.put({ ...held, pages: withEntry({ key: at.name, map: held.pages, value: failure(error) }) });
@@ -157,7 +145,7 @@ function failedIn(at: PageAt, error: unknown): void {
 async function loadNewestOf(base: Base): Promise<void> {
   const { at } = base;
   try {
-    const page = await at.held.readInto({
+    await at.held.readInto({
       change: (held, read) => ({
         ...withFresh({ fresh: read, held }),
         pages: withEntry({ key: at.name, map: held.pages, value: firstPage(read, at.sorts.sortOf(at.name)) }),
@@ -167,7 +155,6 @@ async function loadNewestOf(base: Base): Promise<void> {
         return read;
       },
     });
-    await ackNewest(base, page.messages);
   } catch (error: unknown) {
     failedIn(at, error);
   }
@@ -176,7 +163,7 @@ async function loadNewestOf(base: Base): Promise<void> {
 async function reloadSortedOf(base: Base): Promise<void> {
   const { at } = base;
   try {
-    const page = await at.held.readInto({
+    await at.held.readInto({
       change: (held, read) =>
         base.changed((loaded) => withSortedFirst(loaded, { read, sort: at.sorts.sortOf(at.name) }))(
           withFresh({ fresh: read, held }),
@@ -186,7 +173,6 @@ async function reloadSortedOf(base: Base): Promise<void> {
         return read;
       },
     });
-    await ackNewest(base, page.messages);
   } catch (error: unknown) {
     failedIn(at, error);
   }
@@ -195,14 +181,13 @@ async function reloadSortedOf(base: Base): Promise<void> {
 async function reloadPostedOf(base: Base, shown: PageLoaded): Promise<void> {
   const { at } = base;
   try {
-    const page = await at.held.readInto({
+    await at.held.readInto({
       change: (held, read) => base.changed((loaded) => withNewest(loaded, read))(withFresh({ fresh: read, held })),
       request: async () => {
         const read = await newestSince({ ...at, shown: shown.ids });
         return read;
       },
     });
-    await ackNewest(base, page.messages);
   } catch (error: unknown) {
     base.update((page) => ({ ...page, read: failure(error) }));
   }
