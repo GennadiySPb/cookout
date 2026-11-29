@@ -1,8 +1,6 @@
 import type { Components, Options } from "react-markdown";
+import { MESSAGE_COMPONENTS } from "./markdown-components.ts";
 import Markdown from "react-markdown";
-import { MarkdownCode } from "./markdown-code.tsx";
-import { MarkdownLink } from "./markdown-link.tsx";
-import { MarkdownMention } from "./markdown-mention.tsx";
 import type { Message } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import remarkBreaks from "remark-breaks";
@@ -12,21 +10,9 @@ import { useChannelNames } from "./use-channel-names.ts";
 import { useFeederNames } from "./use-feeders.ts";
 import { useMemo } from "react";
 
-const LINK = "a";
-
 type Plugins = NonNullable<Options["remarkPlugins"]>;
 
-const COMPONENTS: Components = {
-  [LINK]: MarkdownLink,
-  code: MarkdownCode,
-  h1: "strong",
-  h2: "strong",
-  h3: "strong",
-  h4: "strong",
-  h5: "strong",
-  h6: "strong",
-  span: MarkdownMention,
-};
+const COMPONENTS: Components = MESSAGE_COMPONENTS;
 
 interface MarkdownTextProps {
   readonly message: Pick<Message, "mentions" | "text">;
