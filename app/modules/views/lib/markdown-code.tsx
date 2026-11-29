@@ -1,6 +1,7 @@
 import { DiffCode } from "./diff-code.tsx";
 import { HighlightedCode } from "./highlighted-code.tsx";
 import type { ReactNode } from "react";
+import { isLanguage } from "./code-grammars.ts";
 
 interface MarkdownCodeProps {
   readonly className?: string | undefined;
@@ -9,18 +10,22 @@ interface MarkdownCodeProps {
   readonly "data-wrap"?: string | undefined;
 }
 
+function isText(child: unknown): child is string {
+  return typeof child === "string";
+}
+
 export function MarkdownCode(props: MarkdownCodeProps): ReactNode {
-  const { children } = props;
   const language = props["data-language"] ?? "";
-  if (language === "" || typeof children !== "string") {
+  const text = [props.children].filter((child) => isText(child)).join("");
+  if (language === "diff") {
+    return <DiffCode text={text} />;
+  }
+  if (!isLanguage(language)) {
     return (
       <code className={props.className} data-wrap={props["data-wrap"]}>
-        {children}
+        {props.children}
       </code>
     );
   }
-  if (language === "diff") {
-    return <DiffCode text={children} />;
-  }
-  return <HighlightedCode language={language} text={children} />;
+  return <HighlightedCode language={language} text={text} />;
 }

@@ -9,21 +9,10 @@ type Show = (highlighted: Highlighted) => void;
 
 let highlighting = Promise.resolve();
 
-async function tokensOf(request: CodeRequest): Promise<readonly CodeToken[] | null> {
-  try {
-    const { codeTokens } = await import("./code-highlighter.ts");
-    return await codeTokens(request);
-  } catch {
-    return null;
-  }
-}
-
 async function highlightAfter(previous: Promise<void>, request: CodeRequest, show: Show): Promise<void> {
   await previous;
-  const tokens = await tokensOf(request);
-  if (tokens !== null) {
-    show({ ...request, tokens });
-  }
+  const { codeTokens } = await import("./code-highlighter.ts");
+  show({ ...request, tokens: await codeTokens(request) });
 }
 
 function useCodeTokens(request: CodeRequest): readonly CodeToken[] | null {

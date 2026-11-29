@@ -1,10 +1,11 @@
 import type { HighlighterCore, ThemedToken } from "shiki/core";
 import { createCssVariablesTheme, createHighlighterCore } from "shiki/core";
+import type { Language } from "./code-grammars.ts";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { grammarOf } from "./code-grammars.ts";
 
 const THEME = "cookout";
-const VARIABLE = /^var\(--shiki-(?:token-)?(?<name>[a-z-]+)\)$/u;
+const VARIABLE_PARTS = /^var\(--shiki-(?:token-)?|\)$/gu;
 const LINE_BREAK = "\n";
 const PLAIN = "foreground";
 const START = 0;
@@ -18,7 +19,7 @@ interface CodeToken {
 }
 
 interface CodeRequest {
-  readonly language: string;
+  readonly language: Language;
   readonly text: string;
 }
 
@@ -29,12 +30,7 @@ const highlighter: Promise<HighlighterCore> = createHighlighterCore({
 });
 
 function kindOf(color: string | undefined): string {
-  const found = VARIABLE.exec(color ?? "");
-  if (found === null) {
-    return PLAIN;
-  }
-  const { name = PLAIN } = found.groups ?? {};
-  return name;
+  return String(color).replaceAll(VARIABLE_PARTS, "");
 }
 
 function placed(lines: readonly ShikiLine[]): readonly CodeToken[] {

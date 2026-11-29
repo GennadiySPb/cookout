@@ -1,8 +1,9 @@
+import type { Language } from "./code-grammars.ts";
 import type { ReactNode } from "react";
 import { useCodeTokens } from "./use-code-tokens.ts";
 
 interface HighlightedCodeProps {
-  readonly language: string;
+  readonly language: Language;
   readonly text: string;
 }
 

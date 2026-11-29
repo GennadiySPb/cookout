@@ -98,18 +98,12 @@ function htmlAsText(html: string, parent: string): MarkdownNode {
   return text;
 }
 
-function isPlainText(lang: string | null | undefined): boolean {
-  if (typeof lang !== "string") {
-    return true;
-  }
-  return PLAIN_TEXT_LANGUAGES.has(lang.toLowerCase());
-}
-
 function codeNode(node: MarkdownNode): MarkdownNode {
-  if (isPlainText(node.lang)) {
+  const lang = (node.lang ?? "").toLowerCase();
+  if (lang === "" || PLAIN_TEXT_LANGUAGES.has(lang)) {
     return { ...node, data: { hName: "code", hProperties: { dataWrap: "" } } };
   }
-  const language = knownLanguage(node.lang);
+  const language = knownLanguage(lang);
   if (language === null) {
     return node;
   }

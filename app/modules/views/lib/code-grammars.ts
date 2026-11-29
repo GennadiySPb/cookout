@@ -6,64 +6,66 @@ interface Grammar {
 
 type LoadGrammar = () => Promise<Grammar>;
 
-const GRAMMARS: Readonly<Record<string, LoadGrammar>> = {
-  css: async () => {
+const GRAMMARS = {
+  css: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/css.mjs");
     return grammar;
   },
-  html: async () => {
+  html: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/html.mjs");
     return grammar;
   },
-  javascript: async () => {
+  javascript: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/javascript.mjs");
     return grammar;
   },
-  json: async () => {
+  json: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/json.mjs");
     return grammar;
   },
-  jsx: async () => {
+  jsx: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/jsx.mjs");
     return grammar;
   },
-  markdown: async () => {
+  markdown: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/markdown.mjs");
     return grammar;
   },
-  python: async () => {
+  python: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/python.mjs");
     return grammar;
   },
-  shellscript: async () => {
+  shellscript: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/shellscript.mjs");
     return grammar;
   },
-  sql: async () => {
+  sql: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/sql.mjs");
     return grammar;
   },
-  tsx: async () => {
+  tsx: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/tsx.mjs");
     return grammar;
   },
-  typescript: async () => {
+  typescript: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/typescript.mjs");
     return grammar;
   },
-  yaml: async () => {
+  yaml: async (): Promise<Grammar> => {
     const grammar: Grammar = await import("shiki/dist/langs/yaml.mjs");
     return grammar;
   },
-};
+} satisfies Readonly<Record<string, LoadGrammar>>;
 
-async function noGrammar(): Promise<Grammar> {
-  const grammar: Grammar = await Promise.resolve({ default: [] });
-  return grammar;
+type Language = keyof typeof GRAMMARS;
+
+function isLanguage(name: string): name is Language {
+  return Object.hasOwn(GRAMMARS, name);
 }
 
-function grammarOf(language: string): LoadGrammar {
-  return GRAMMARS[language] ?? noGrammar;
+function grammarOf(language: Language): LoadGrammar {
+  return GRAMMARS[language];
 }
 
-export { grammarOf };
+export { grammarOf, isLanguage };
+export type { Language };

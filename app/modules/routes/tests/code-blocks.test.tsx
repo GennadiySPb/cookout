@@ -7,6 +7,20 @@ import { waitFor } from "@testing-library/react";
 const FENCE = "```";
 const ONE_BLOCK = 1;
 const TWO_BLOCKS = 2;
+const EVERY_LANGUAGE: readonly (readonly [string, string])[] = [
+  ["tsx", "const view = <p>hi</p>;"],
+  ["JS", "let count = 1;"],
+  ["jsx", "const view = <p>hi</p>;"],
+  ["json", '{ "key": true }'],
+  ["sh", "echo $HOME"],
+  ["yml", "key: value"],
+  ["css", "p { color: red; }"],
+  ["html", "<p>hi</p>"],
+  ["sql", "SELECT 1;"],
+  ["md", "# Title"],
+  ["py", "def go(): pass"],
+  ["typescript", "type Id = string;"],
+];
 
 interface Shown {
   readonly texts: (selector: string) => readonly string[];
@@ -109,6 +123,18 @@ it("html inside a highlighted code block shows as text and never as elements", {
     [],
     ['<script>alert(3)</script>\n<img src="x" onerror="alert(4)">\n', code],
   ]);
+
+  shown.close();
+});
+
+it("a code block in each listed language, or one of its aliases, shows highlighted", { timeout: 10_000 }, async () => {
+  expect.hasAssertions();
+
+  const blocks = EVERY_LANGUAGE.map(([lang, code]) => `${FENCE}${lang}\n${code}\n${FENCE}`);
+  const shown = await shownMessage("web-code-every", ["Every language:", ...blocks].join("\n\n"), "Every language:");
+  await highlighted(shown, EVERY_LANGUAGE.length);
+
+  expect(shown.texts("pre code")).toStrictEqual(EVERY_LANGUAGE.map(([, code]) => `${code}\n`));
 
   shown.close();
 });

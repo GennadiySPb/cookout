@@ -27,9 +27,6 @@ const LANGUAGES: Readonly<Record<string, string>> = {
   zsh: "shellscript",
 };
 
-export function knownLanguage(lang: string | null | undefined): string | null {
-  if (typeof lang !== "string") {
-    return null;
-  }
-  return LANGUAGES[lang.toLowerCase()] ?? null;
+export function knownLanguage(lang: string): string | null {
+  return LANGUAGES[lang] ?? null;
 }
