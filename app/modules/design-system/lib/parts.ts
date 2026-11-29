@@ -163,7 +163,8 @@ interface PaneHeaderParts {
   readonly children?: ReactNode;
 }
 
-interface PressButtonParts extends Parts {
+interface BellToggleParts {
+  readonly label: string;
   readonly pressed: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
@@ -268,7 +269,7 @@ export type {
   ChoiceGroupParts,
   NavLinkParts,
   PaneHeaderParts,
-  PressButtonParts,
+  BellToggleParts,
   PillParts,
   SidebarParts,
   WorkspaceParts,

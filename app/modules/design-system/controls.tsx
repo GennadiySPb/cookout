@@ -1,7 +1,7 @@
 /**
  * The design system's controls: buttons, forms, fields, boxes and dialogs (`layout.tsx` has the design system as a whole).
  *
- * - `PressButton` is a button that is on or off.
+ * - `BellToggle` is a bell icon button that is on (filled) or off (outlined), named and tooltipped by `label`, such as a channel's Subscribe.
  * - `SortMenu` is an icon button, named and tooltipped by `label`, that opens a menu of a few `choices` to sort by,
  *   the chosen one (`value`) checked; the arrows move through it, Enter or Space chooses (`onChoose`) and Escape
  *   closes it, giving focus back to the button.
@@ -60,7 +60,7 @@ export {
   AreaForm,
   InputField,
   DividerButton,
-  PressButton,
+  BellToggle,
   SortMenu,
   PickField,
   PromptForm,
