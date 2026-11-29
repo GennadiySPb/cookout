@@ -6,7 +6,7 @@
  * sends the session cookie instead. Logging in uses a client with the token.
  * The layout keeps the theme in the browser's local storage and sets it on the
  * page's root element, as `public/assets/theme.js` does before the first paint;
- * the composer keeps each message box's unsent text there too, and crops a picked avatar on a canvas.
+ * the composer keeps each message box's unsent text there too, the board store each channel's thread sort, and crops a picked avatar on a canvas.
  * The Inbox's read rule counts time on the page's timers while the page is
  * visible and focused. The keymap names keys for the browser's platform (⌘ on a Mac).
  */
@@ -27,9 +27,9 @@ if (root !== null) {
   const url = globalThis.location.origin;
   const client = createCookoutClient({ env: {}, url });
   const live = createLive(eventSourceAdapter(url));
-  const boardStore = createBoardStore({ client, live, url });
-  const unread = createUnread({ boardStore });
   const storage = globalThis.localStorage;
+  const boardStore = createBoardStore({ client, live, storage, url });
+  const unread = createUnread({ boardStore });
   const layout = createLayout({ root: globalThis.document.documentElement, storage });
   createRoot(root).render(
     <CookoutApp
