@@ -4,9 +4,18 @@ import { threadSortKey } from "../../browser-storage/index.ts";
 import { threadSorts } from "../../messages/client.ts";
 
 const POSTED = "posted";
-const BEFORE = -1;
-const AFTER = 1;
-const SAME = 0;
+
+type Kept = Pick<BrowserStorage, "getItem" | "setItem">;
+
+function inMemory(): Kept {
+  const items = new Map<string, string>();
+  return {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => {
+      items.set(key, value);
+    },
+  };
+}
 
 interface ThreadSorts {
   readonly sortOf: (name: ChannelName) => ThreadSort;
@@ -19,24 +28,13 @@ function knownSort(kept: string | null): ThreadSort {
 
 function threadSortsIn(storage: BrowserStorage | null): ThreadSorts {
   const chosen = new Map<ChannelName, ThreadSort>();
+  const kept: Kept = storage ?? inMemory();
   return {
     keep: (name, sort) => {
       chosen.set(name, sort);
-      if (storage === null) {
-        return;
-      }
-      if (sort === POSTED) {
-        storage.removeItem(threadSortKey(name));
-        return;
-      }
-      storage.setItem(threadSortKey(name), sort);
+      kept.setItem(threadSortKey(name), sort);
     },
-    sortOf: (name) => {
-      if (storage === null) {
-        return chosen.get(name) ?? POSTED;
-      }
-      return chosen.get(name) ?? knownSort(storage.getItem(threadSortKey(name)));
-    },
+    sortOf: (name) => chosen.get(name) ?? knownSort(kept.getItem(threadSortKey(name))),
   };
 }
 
@@ -46,13 +44,7 @@ function activityOf(message: TopLevelMessage): string {
 
 function leastActiveFirst(one: TopLevelMessage, other: TopLevelMessage): number {
   const [oneAt, otherAt] = [activityOf(one), activityOf(other)];
-  if (oneAt < otherAt) {
-    return BEFORE;
-  }
-  if (oneAt > otherAt) {
-    return AFTER;
-  }
-  return Math.sign(one.id - other.id) || SAME;
+  return Number(oneAt > otherAt) - Number(oneAt < otherAt) || one.id - other.id;
 }
 
 interface Sorting {

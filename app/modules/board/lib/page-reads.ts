@@ -149,6 +149,11 @@ async function ackNewest(base: Base, messages: readonly TopLevelMessage[]): Prom
   );
 }
 
+function failedIn(at: PageAt, error: unknown): void {
+  const held = at.held.current();
+  at.held.put({ ...held, pages: withEntry({ key: at.name, map: held.pages, value: failure(error) }) });
+}
+
 async function loadNewestOf(base: Base): Promise<void> {
   const { at } = base;
   try {
@@ -164,8 +169,7 @@ async function loadNewestOf(base: Base): Promise<void> {
     });
     await ackNewest(base, page.messages);
   } catch (error: unknown) {
-    const held = at.held.current();
-    at.held.put({ ...held, pages: withEntry({ key: at.name, map: held.pages, value: failure(error) }) });
+    failedIn(at, error);
   }
 }
 
@@ -184,7 +188,7 @@ async function reloadSortedOf(base: Base): Promise<void> {
     });
     await ackNewest(base, page.messages);
   } catch (error: unknown) {
-    base.update((page) => ({ ...page, read: failure(error) }));
+    failedIn(at, error);
   }
 }
 
@@ -225,10 +229,7 @@ function olderQuery(at: PageAt, shown: PageLoaded | null): ListMessagesQuery | n
   if (readIn === "posted") {
     return { before: Math.min(...ids), limit: at.pageSize };
   }
-  if (cursor === null) {
-    return null;
-  }
-  return { cursor, limit: at.pageSize, sort: readIn };
+  return { limit: at.pageSize, sort: readIn, ...(cursor !== null && { cursor }) };
 }
 
 async function loadOlderOf(base: Base): Promise<void> {

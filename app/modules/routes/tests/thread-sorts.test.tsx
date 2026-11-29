@@ -1,39 +1,25 @@
-import type { CookoutClient, CookoutEvent, MessageId } from "../../sdk/index.ts";
-import type { Live, MemoryStorage } from "../../testing/web.ts";
-import { expect, it, vi } from "vitest";
-import { feedOf, idOf, postedIn } from "./feed.ts";
+import type { CookoutEvent, MessageId } from "../../sdk/index.ts";
+import {
+  SORT,
+  SORTS,
+  feedShows,
+  olderRepliedIn,
+  repliedTo,
+  sortButton,
+  sortOpened,
+  sortedBy,
+} from "./thread-sorting.ts";
+import { expect, it } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
+import type { MemoryStorage } from "../../testing/web.ts";
 import type { Posted } from "./feed.ts";
-import { answering } from "./answering.ts";
 import { inPane } from "./regions.ts";
 import { memoryStorage } from "../../testing/web.ts";
-import { openAt } from "./render.tsx";
+import { postedIn } from "./feed.ts";
 import { pressed } from "./menus.ts";
 import { watched } from "./watched.ts";
 
-const SORT = "Sort threads";
-const SORTS = ["Posted", "Recently active", "Least recently active"] as const;
-
 type Checked = readonly (readonly [string, string | null])[];
-
-interface SortOpening {
-  readonly channel: string;
-  readonly reader: CookoutClient;
-  readonly storage?: MemoryStorage;
-  readonly live?: Live;
-}
-
-async function sortOpened({ channel, live, reader, storage = memoryStorage() }: SortOpening): Promise<() => void> {
-  const { answered, client } = answering(reader);
-  const close = openAt({ client, hash: `#/channels/${channel}`, storage, ...(live && { live }) });
-  await answered("listMessages");
-  return close;
-}
-
-async function sortButton(): Promise<HTMLElement> {
-  const button = await inPane().findByRole("button", { name: SORT });
-  return button;
-}
 
 async function sortsChecked(): Promise<Checked> {
   const button = await sortButton();
@@ -46,35 +32,12 @@ async function sortsChecked(): Promise<Checked> {
   return checked;
 }
 
-async function sortedBy(sort: (typeof SORTS)[number]): Promise<void> {
-  const button = await sortButton();
-  pressed(() => button);
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: sort }));
-}
-
-async function feedShows(texts: readonly string[], shown: readonly string[]): Promise<void> {
-  await vi.waitFor(async () => {
-    await expect(feedOf(texts)).resolves.toStrictEqual(shown);
-  });
-}
-
-interface Replying {
-  readonly posted: Posted;
-  readonly to: string;
-}
-
-async function repliedTo({ posted, to }: Replying): Promise<MessageId> {
-  const replyTo = idOf({ posted, text: to });
-  const { message } = await posted.poster.createMessage({ channel: posted.channel, replyTo, text: `Re: ${to}` });
-  return message.id;
-}
-
 async function sortsInTurn(texts: readonly string[]): Promise<void> {
-  await feedShows(texts, ["Older.", "Newer."]);
+  await feedShows({ shown: ["Older.", "Newer."], texts });
   await sortedBy("Least recently active");
-  await feedShows(texts, ["Older.", "Newer."]);
+  await feedShows({ shown: ["Older.", "Newer."], texts });
   await sortedBy("Recently active");
-  await feedShows(texts, ["Newer.", "Older."]);
+  await feedShows({ shown: ["Newer.", "Older."], texts });
 }
 
 interface Reopening {
@@ -86,24 +49,13 @@ interface Reopening {
 async function sortsReopened({ sorted, storage, texts }: Reopening): Promise<Checked> {
   const closeFirst = await sortOpened({ ...sorted, storage });
   await sortedBy("Recently active");
-  await feedShows(texts, ["Newer.", "Older."]);
+  await feedShows({ shown: ["Newer.", "Older."], texts });
   closeFirst();
   const closeAgain = await sortOpened({ ...sorted, storage });
-  await feedShows(texts, ["Newer.", "Older."]);
+  await feedShows({ shown: ["Newer.", "Older."], texts });
   const again = await sortsChecked();
   closeAgain();
   return again;
-}
-
-interface Seeding {
-  readonly channel: string;
-  readonly texts: readonly string[];
-}
-
-async function olderRepliedIn({ channel, texts }: Seeding): Promise<Posted> {
-  const posted = await postedIn({ channel, closed: [], texts });
-  await repliedTo({ posted, to: "Older." });
-  return posted;
 }
 
 interface LiveSort {
@@ -161,7 +113,7 @@ it("the menu sorts the threads by their latest activity, and a live reply moves 
   await sortsInTurn(texts);
   await heard(isMessage(await repliedTo({ posted, to: "Newer." })));
 
-  await feedShows(texts, ["Older.", "Newer."]);
+  await feedShows({ shown: ["Older.", "Newer."], texts });
 
   await expect(sortsChecked()).resolves.toContainEqual(["Recently active", "true"]);
 
@@ -177,7 +129,7 @@ it("the chosen sort survives a reload in this browser, for that channel only", {
   const storage = memoryStorage();
   const again = await sortsReopened({ sorted, storage, texts });
   const closeOther = await sortOpened({ channel: other.channel, reader: sorted.reader, storage });
-  await feedShows(texts, ["Older.", "Newer."]);
+  await feedShows({ shown: ["Older.", "Newer."], texts });
 
   expect([again, await sortsChecked()]).toStrictEqual([
     [
@@ -202,10 +154,10 @@ it("closed threads still fold away, in runs that follow the sort", { timeout: 10
   const posted = await postedIn({ channel: "web-sort-folds", closed: ["Done a.", "Done b."], texts });
   await repliedTo({ posted, to: "Open one." });
   const close = await sortOpened(posted);
-  await feedShows(texts, ["<1 closed thread>", "Open one.", "<1 closed thread>"]);
+  await feedShows({ shown: ["<1 closed thread>", "Open one.", "<1 closed thread>"], texts });
   await sortedBy("Recently active");
 
-  await feedShows(texts, ["<2 closed threads>", "Open one."]);
+  await feedShows({ shown: ["<2 closed threads>", "Open one."], texts });
 
   close();
 });
