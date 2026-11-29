@@ -1,9 +1,28 @@
 import { adminClient, newIdentity } from "./identities.ts";
 import { expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { EventStream } from "../../sdk/index.ts";
 import { openAt } from "./render.tsx";
+import { watched } from "./watched.ts";
 
 const CHANNELS = { name: "Channel suggestions" };
+
+async function openLive(channel: string): Promise<() => Promise<void>> {
+  await adminClient().createChannel({ name: channel });
+  const { live, stream } = watched(adminClient());
+  const unmount = openAt({ client: adminClient(), hash: `#/channels/${channel}`, live });
+  const events: EventStream = await stream;
+  await screen.findByLabelText("Message");
+  return async () => {
+    unmount();
+    await events.close();
+  };
+}
+
+function highlighted(): string | null {
+  const list = screen.getByRole("listbox", CHANNELS);
+  return within(list).getByRole("option", { selected: true }).textContent;
+}
 
 async function openChannel(channel: string): Promise<() => void> {
   await adminClient().createChannel({ name: channel });
@@ -101,4 +120,34 @@ it("a # inside a word suggests no channel, and Escape closes the list", { timeou
   expect([inWord, screen.queryByRole("listbox", CHANNELS), box().value]).toStrictEqual([null, null, "#chsug-word"]);
 
   close();
+});
+
+it("clicking a suggested channel puts it in the box", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const close = await openChannel("chsug-click");
+
+  await suggestedFor("Over to #chsug-cli");
+  fireEvent.mouseDown(screen.getByRole("option", { name: /^#chsug-click/u }));
+
+  expect(box().value).toBe("Over to #chsug-click ");
+
+  close();
+});
+
+it("a channel created elsewhere while the list is open joins it, and the highlight stays on its channel", {
+  timeout: 5000,
+}, async () => {
+  expect.hasAssertions();
+
+  const close = await openLive("chsug-live-b");
+  await suggestedFor("#chsug-live-");
+  press("ArrowDown");
+
+  await adminClient().createChannel({ name: "chsug-live-a" });
+  await screen.findByRole("option", { name: /^#chsug-live-a/u });
+
+  expect(highlighted()).toBe("#chsug-live-b");
+
+  await close();
 });
