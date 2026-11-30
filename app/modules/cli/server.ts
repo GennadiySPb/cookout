@@ -98,3 +98,4 @@ export const runCookout = (args: readonly string[], layers: ServeLayers) =>
   );
 
 export { exitCodeAfterFailure } from "./lib/server/interrupted.ts";
+export { cliErrorCodes } from "./lib/server/adapters/call-failure.ts";

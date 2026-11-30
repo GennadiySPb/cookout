@@ -1,6 +1,7 @@
 import { cookoutSyntax, routeNames } from "../../app/modules/cli/server.ts";
 import { exampleFailures, examplesIn } from "./docs-examples.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
+import { refusalCodes, refusalsReferenceGaps } from "./refusals-reference.ts";
 import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
 import { cookoutClientCalls } from "./sdk-calls.ts";
@@ -22,6 +23,10 @@ const NO_ROUTE_ENTRY = "no entry for `GET /v1/health`";
 const NO_ROUTE = "entry `POST /v1/frobnicate` names no route";
 const NO_ENTRY = "no entry for `cookout ack`";
 const NO_COMMAND = "entry `cookout frobnicate` names no cookout command";
+const REFUSALS_REFERENCE = `${ROOT}/refusals.md`;
+const NO_REFUSAL_ENTRY = "no entry for `not_found`";
+const NO_REFUSAL_CODE = "entry `frobnicated` names no refusal code";
+const MISPLACED_REFUSAL = 'entry `usage` belongs under "## Codes from the CLI"';
 const README = `${ROOT}/README.md`;
 const SDK_REFERENCE = `${ROOT}/sdk.md`;
 const SDK_NO_ENTRY = "no entry for the export `refusalOf`";
@@ -41,6 +46,20 @@ function cliReferenceCanaries(): readonly DocsCanary[] {
     caught: gaps.includes(`${CLI_REFERENCE}: ${code}`),
     code,
     file: CLI_REFERENCE,
+    planted: true,
+  }));
+}
+
+function refusalsReferenceCanaries(): readonly DocsCanary[] {
+  const gaps = refusalsReferenceGaps({
+    codes: refusalCodes,
+    file: REFUSALS_REFERENCE,
+    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
+  });
+  return [NO_REFUSAL_ENTRY, NO_REFUSAL_CODE, MISPLACED_REFUSAL].map((code) => ({
+    caught: gaps.includes(`${REFUSALS_REFERENCE}: ${code}`),
+    code,
+    file: REFUSALS_REFERENCE,
     planted: true,
   }));
 }
@@ -121,6 +140,7 @@ function docsCanaries(): readonly DocsCanary[] {
   return [
     ...cliReferenceCanaries(),
     ...httpApiReferenceCanaries(),
+    ...refusalsReferenceCanaries(),
     ...sdkReferenceCanaries(),
     ...exampleCanaries(),
     ...linkCanaries(),
