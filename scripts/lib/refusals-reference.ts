@@ -1,6 +1,5 @@
 import { clientErrorCodes, errorCodes } from "../../app/modules/http/index.ts";
 import { cliErrorCodes } from "../../app/modules/cli/server.ts";
-import { readFileSync } from "node:fs";
 
 interface RefusalCodes {
   readonly cli: readonly string[];
@@ -18,6 +17,8 @@ interface Entry {
   readonly code: string;
   readonly section: string;
 }
+
+const refusalCodes: RefusalCodes = { cli: cliErrorCodes, sdk: clientErrorCodes, server: errorCodes };
 
 const SERVER_SECTION = "## Codes from the server";
 const CLI_SECTION = "## Codes from the CLI";
@@ -73,12 +74,4 @@ function refusalsReferenceGaps(reference: Reference): readonly string[] {
   return [...missing, ...unknown, ...repeated, ...misplaced];
 }
 
-function refusalsReferenceGapsIn(file: string): readonly string[] {
-  return refusalsReferenceGaps({
-    codes: { cli: cliErrorCodes, sdk: clientErrorCodes, server: errorCodes },
-    file,
-    markdown: readFileSync(file, "utf8"),
-  });
-}
-
-export { refusalsReferenceGaps, refusalsReferenceGapsIn };
+export { refusalCodes, refusalsReferenceGaps };

@@ -1,13 +1,13 @@
 import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
 import { exampleFailures, examplesIn } from "./lib/docs-examples.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { refusalCodes, refusalsReferenceGaps } from "./lib/refusals-reference.ts";
 import { sdkExports, sdkReferenceGaps } from "./lib/sdk-reference.ts";
 import { cliReferenceGaps } from "./lib/cli-reference.ts";
 import { cookoutClientCalls } from "./lib/sdk-calls.ts";
 import { cookoutSyntax } from "../app/modules/cli/server.ts";
 import { join } from "node:path";
 import { linkFailures } from "./lib/docs-links.ts";
-import { refusalsReferenceGapsIn } from "./lib/refusals-reference.ts";
 
 const walk = (dir: string, keep: (path: string) => boolean): readonly string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -62,7 +62,11 @@ const failures = [
     listed: listedUrls(readFileSync(URL_LIST, "utf8")),
   }),
   ...cliReferenceGaps({ file: CLI_REFERENCE, markdown: readFileSync(CLI_REFERENCE, "utf8"), root: cookoutSyntax }),
-  ...refusalsReferenceGapsIn(REFUSALS_REFERENCE),
+  ...refusalsReferenceGaps({
+    codes: refusalCodes,
+    file: REFUSALS_REFERENCE,
+    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
+  }),
   ...sdkReferenceGaps({
     calls: cookoutClientCalls(),
     exports: sdkExports(readFileSync(SDK_REPORT, "utf8")),

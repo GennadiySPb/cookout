@@ -1,12 +1,12 @@
 import { exampleFailures, examplesIn } from "./docs-examples.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
+import { refusalCodes, refusalsReferenceGaps } from "./refusals-reference.ts";
 import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
 import { cookoutClientCalls } from "./sdk-calls.ts";
 import { cookoutSyntax } from "../../app/modules/cli/server.ts";
 import { linkFailures } from "./docs-links.ts";
 import { readFileSync } from "node:fs";
-import { refusalsReferenceGapsIn } from "./refusals-reference.ts";
 
 interface DocsCanary {
   readonly caught: boolean;
@@ -47,7 +47,11 @@ function cliReferenceCanaries(): readonly DocsCanary[] {
 }
 
 function refusalsReferenceCanaries(): readonly DocsCanary[] {
-  const gaps = refusalsReferenceGapsIn(REFUSALS_REFERENCE);
+  const gaps = refusalsReferenceGaps({
+    codes: refusalCodes,
+    file: REFUSALS_REFERENCE,
+    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
+  });
   return [NO_REFUSAL_ENTRY, NO_REFUSAL_CODE, MISPLACED_REFUSAL].map((code) => ({
     caught: gaps.includes(`${REFUSALS_REFERENCE}: ${code}`),
     code,
