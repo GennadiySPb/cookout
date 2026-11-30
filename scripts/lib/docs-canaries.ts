@@ -1,6 +1,7 @@
 import { exampleFailures, examplesIn } from "./docs-examples.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
 import { refusalCodes, refusalsReferenceGaps } from "./refusals-reference.ts";
+import { regionBlocksIn, regionFailures, sourceAt } from "./docs-regions.ts";
 import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
 import { cookoutClientCalls } from "./sdk-calls.ts";
@@ -31,6 +32,8 @@ const SDK_NO_CALL = "entry `postMessage` names no call of CookoutClient";
 const EXAMPLES = `${ROOT}/examples.md`;
 const EXAMPLE_ERROR = "TS2339";
 const URLS = `${ROOT}/urls.txt`;
+const REGIONS = `${ROOT}/regions.md`;
+const REGION_DIFFERS = "the block differs from its region";
 
 function cliReferenceCanaries(): readonly DocsCanary[] {
   const gaps = cliReferenceGaps({
@@ -87,6 +90,19 @@ function exampleCanaries(): readonly DocsCanary[] {
   ];
 }
 
+function regionCanaries(): readonly DocsCanary[] {
+  const blocks = regionBlocksIn({ doc: REGIONS, markdown: readFileSync(REGIONS, "utf8") });
+  const failures = regionFailures({ blocks, read: sourceAt });
+  return [
+    {
+      caught: failures.some((failure) => failure.startsWith(`${REGIONS}:6: ${REGION_DIFFERS} `)),
+      code: REGION_DIFFERS,
+      file: REGIONS,
+      planted: true,
+    },
+  ];
+}
+
 function linkCanaries(): readonly DocsCanary[] {
   const links = linkFailures({ doc: README, terms: new Set() });
   return [
@@ -124,6 +140,7 @@ function docsCanaries(): readonly DocsCanary[] {
     ...refusalsReferenceCanaries(),
     ...sdkReferenceCanaries(),
     ...exampleCanaries(),
+    ...regionCanaries(),
     ...linkCanaries(),
     ...urlCanaries(),
   ];
