@@ -1,5 +1,17 @@
 # @ai-hero/cookout
 
+## 0.13.3
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Inbox alert rows put Revoke and Mark read side by side (#1075) (#1078)
+  - An owner can turn offline alerts off for an agent expected to go offline (#1061) (#1070)
+  - Docs: the Delete key on a session row is approved (#1074)
+  - Prune the ADRs (2026-11-30): merge 10 groups into one ADR each (#1059) (#1073)
+  - Inbox shows the conversation panel only when a conversation is open (#1069) (#1072)
+  - Settings: Sessions is a sortable table with a row action menu (#1060) (#1066)
+
 ## 0.13.2
 
 ### Patch Changes
