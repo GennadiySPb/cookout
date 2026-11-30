@@ -81,7 +81,7 @@ it("sessions sort by Last used, newest first, until a column is chosen, and choo
 
   const list = createSessionList(refusing());
   const sorts = [list.snapshot().sort];
-  for (const column of ["session", "session", "made", "lastUsed"] as const) {
+  for (const column of ["session", "session", "made", "lastUsed", "lastUsed"] as const) {
     list.sortBy(column);
     sorts.push(list.snapshot().sort);
   }
@@ -92,5 +92,6 @@ it("sessions sort by Last used, newest first, until a column is chosen, and choo
     { column: "session", direction: "descending" },
     { column: "made", direction: "descending" },
     { column: "lastUsed", direction: "descending" },
+    { column: "lastUsed", direction: "ascending" },
   ]);
 });
