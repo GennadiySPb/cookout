@@ -42,7 +42,7 @@ export { Caller };
  */
 export { AgentSessionSent } from "./lib/server/auth.ts";
 
-/** The hash of the Login credential the request was sent with, if it was: a web session's cookie holds one (ADR 0103). */
+/** The hash of the Login credential the request was sent with, if it was: a web session's cookie holds one (ADR 0153). */
 export { LoginCredentialSent } from "./lib/server/auth.ts";
 /**
  * The hash of the credential the request was sent with, whatever its kind (Identity token, session, agent session):

@@ -339,7 +339,7 @@ jobs:
       # v1 like any other change, and main can always fast-forward to v1. The action resets that branch to
       # github.sha, the triggering commit, which is older than the chosen one when a newer v1 commit went
       # green first, and a step's env can't override GITHUB_SHA for an action: the version command resets
-      # it to the chosen commit before running `pnpm run version` (docs/adr/0146-release-versions-the-chosen-commit-not-the-triggering-one.md).
+      # it to the chosen commit before running `pnpm run version`.
       # GitHub holds every run on a pull request pushed with the workflow's GITHUB_TOKEN for approval,
       # so changesets opens and pushes Version Packages with the Release App's installation token,
       # and only it: moving main, deploying and tagging keep the workflow's own token
