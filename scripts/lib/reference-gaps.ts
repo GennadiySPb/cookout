@@ -12,14 +12,18 @@ const REFUSALS_REFERENCE = "docs/reference/refusals.md";
 const SDK_REFERENCE = "docs/reference/sdk.md";
 const SDK_REPORT = "api/sdk.api.md";
 
+function cliGaps(file: string): readonly string[] {
+  return cliReferenceGaps({ file, markdown: readFileSync(file, "utf8"), root: cookoutSyntax });
+}
+
+function httpApiGaps(file: string): readonly string[] {
+  return httpApiReferenceGaps({ file, markdown: readFileSync(file, "utf8"), routes: routeNames });
+}
+
 function referenceGaps(): readonly string[] {
   return [
-    ...cliReferenceGaps({ file: CLI_REFERENCE, markdown: readFileSync(CLI_REFERENCE, "utf8"), root: cookoutSyntax }),
-    ...httpApiReferenceGaps({
-      file: HTTP_API_REFERENCE,
-      markdown: readFileSync(HTTP_API_REFERENCE, "utf8"),
-      routes: routeNames,
-    }),
+    ...cliGaps(CLI_REFERENCE),
+    ...httpApiGaps(HTTP_API_REFERENCE),
     ...refusalsReferenceGaps({
       codes: refusalCodes,
       file: REFUSALS_REFERENCE,
@@ -34,4 +38,4 @@ function referenceGaps(): readonly string[] {
   ];
 }
 
-export { referenceGaps };
+export { cliGaps, httpApiGaps, referenceGaps };
