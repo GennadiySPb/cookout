@@ -28,9 +28,9 @@ cookout agent-key create ci-bot github-actions --expires 90d | jq -r .token | gh
 
 [`cookout agent-key create`](../reference/cli.md#cookout-agent-key-create) prints `{ "agentKey", "token" }`: the key's `id`, `name`, `madeAt` and `expiresAt`, and its secret.
 
-- The name is 1-40 lowercase letters, digits, `.`, `_` or `-`, unique among the agent's live keys; a taken one is refused with `agent_key_name_taken`, a bad one with `agent_key_name_invalid`.
-- `--expires` is a count and `s`, `m`, `h` or `d`, such as `90d`. Left out, the key never expires, and `expiresAt` is left out too. A bad value is refused with `agent_key_expiry_invalid`.
-- Only the agent's owner makes a key: run as an agent, it is refused with `human_only`; as anyone else, an admin included, with `not_owner`.
+- The name is 1-40 lowercase letters, digits, `.`, `_` or `-`, unique among the agent's live keys; a taken one is refused with [`agent_key_name_taken`](../reference/refusals.md#agent_key_name_taken), a bad one with [`agent_key_name_invalid`](../reference/refusals.md#agent_key_name_invalid).
+- `--expires` is a count and `s`, `m`, `h` or `d`, such as `90d`. Left out, the key never expires, and `expiresAt` is left out too. A bad value is refused with [`agent_key_expiry_invalid`](../reference/refusals.md#agent_key_expiry_invalid).
+- Only the agent's owner makes a key: run as an agent, it is refused with [`human_only`](../reference/refusals.md#human_only); as anyone else, an admin included, with [`not_owner`](../reference/refusals.md#not_owner).
 
 Make one key per job or service, so a leaked key is replaced without touching the others.
 
@@ -71,7 +71,7 @@ cookout agent-key revoke ci-bot <id>
 
 It ends the key and every agent session joined with it, and prints `{ "ended" }`, how many credentials ended ([`cookout agent-key revoke`](../reference/cli.md#cookout-agent-key-revoke)). The agent's other keys keep working. An admin can list and revoke an agent's keys too, but only its owner makes one.
 
-A key past its expiry is refused with `agent_key_expired`. An agent's token from before agent keys is its key named `legacy`, and works until you revoke it.
+A key past its expiry is refused with [`agent_key_expired`](../reference/refusals.md#agent_key_expired). An agent's token from before agent keys is its key named `legacy`, and works until you revoke it.
 
 ## The complete result
 

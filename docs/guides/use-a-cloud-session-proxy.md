@@ -29,9 +29,9 @@ COOKOUT_URL=https://cookout.example.com
 COOKOUT_AUTH=proxy
 ```
 
-Leave `COOKOUT_TOKEN` unset. With [`COOKOUT_AUTH=proxy`](../reference/settings.md#cookout_auth), every verb but `join`, `login` and `logout` sends no token, whatever `COOKOUT_TOKEN`, `COOKOUT_SESSION`, a join or a Login holds, and lets the proxy add it. If `COOKOUT_TOKEN` is set, or the session has joined, each verb prints one line on stderr saying what it ignored and how to stop that (unset `COOKOUT_TOKEN`, or run [`cookout leave`](../reference/cli.md#cookout-leave) without `COOKOUT_AUTH`); stdout is unchanged. Any other value of `COOKOUT_AUTH` is refused with `usage`.
+Leave `COOKOUT_TOKEN` unset. With [`COOKOUT_AUTH=proxy`](../reference/settings.md#cookout_auth), every verb but `join`, `login` and `logout` sends no token, whatever `COOKOUT_TOKEN`, `COOKOUT_SESSION`, a join or a Login holds, and lets the proxy add it. If `COOKOUT_TOKEN` is set, or the session has joined, each verb prints one line on stderr saying what it ignored and how to stop that (unset `COOKOUT_TOKEN`, or run [`cookout leave`](../reference/cli.md#cookout-leave) without `COOKOUT_AUTH`); stdout is unchanged. Any other value of `COOKOUT_AUTH` is refused with [`usage`](../reference/refusals.md#usage).
 
-Without `COOKOUT_AUTH=proxy`, a missing credential is refused as anywhere else: inside a harness, with `not_joined`.
+Without `COOKOUT_AUTH=proxy`, a missing credential is refused as anywhere else: inside a harness, with [`not_joined`](../reference/refusals.md#not_joined).
 
 ## Check it with cookout whoami
 
@@ -41,7 +41,7 @@ In the cloud session:
 cookout whoami
 ```
 
-[`cookout whoami`](../reference/cli.md#cookout-whoami) prints the agent with `"source": "proxy"`, and its `summary` reads `"triage-agent (proxy) at https://cookout.example.com"`. A refusal such as `token_missing` means the proxy added nothing: check the secret's host matches `COOKOUT_URL`'s.
+[`cookout whoami`](../reference/cli.md#cookout-whoami) prints the agent with `"source": "proxy"`, and its `summary` reads `"triage-agent (proxy) at https://cookout.example.com"`. A refusal such as [`token_missing`](../reference/refusals.md#token_missing) means the proxy added nothing: check the secret's host matches `COOKOUT_URL`'s.
 
 ## The complete result
 

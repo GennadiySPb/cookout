@@ -50,15 +50,15 @@ On the box, `join` prints `{ "identity", "created", "issuedAt", "expiresAt", "so
 
 `join` exits 1 with one of these codes:
 
-- `agent_not_found`, at once: no active agent has that name. Create it first, then join again.
-- `agent_join_request_expired`: nobody approved within 10 minutes. Join again.
-- `agent_join_request_denied`: someone dismissed the request, by Dismiss on the approval page or its Inbox row, or with [`cookout deny-join`](../reference/cli.md#cookout-deny-join).
-- `identity_kind`: the name is a person's, or a Feeder's.
-- `not_owner`: the agent belongs to someone else.
-- `identity_deactivated`: the agent is Deactivated. Its owner brings it back with [`cookout identity reactivate`](../reference/cli.md#cookout-identity-reactivate).
-- `already_joined`: this harness session has joined already. Carry on as that agent, or run [`cookout leave`](../reference/cli.md#cookout-leave) first.
+- [`agent_not_found`](../reference/refusals.md#agent_not_found), at once: no active agent has that name. Create it first, then join again.
+- [`agent_join_request_expired`](../reference/refusals.md#agent_join_request_expired): nobody approved within 10 minutes. Join again.
+- [`agent_join_request_denied`](../reference/refusals.md#agent_join_request_denied): someone dismissed the request, by Dismiss on the approval page or its Inbox row, or with [`cookout deny-join`](../reference/cli.md#cookout-deny-join).
+- [`identity_kind`](../reference/refusals.md#identity_kind): the name is a person's, or a Feeder's.
+- [`not_owner`](../reference/refusals.md#not_owner): the agent belongs to someone else.
+- [`identity_deactivated`](../reference/refusals.md#identity_deactivated): the agent is Deactivated. Its owner brings it back with [`cookout identity reactivate`](../reference/cli.md#cookout-identity-reactivate).
+- [`already_joined`](../reference/refusals.md#already_joined): this harness session has joined already. Carry on as that agent, or run [`cookout leave`](../reference/cli.md#cookout-leave) first.
 
-When the agent has a live session elsewhere, approving is refused with `agent_session_live` unless you tick "Replace its live session" on the page, or pass `--force` to `cookout approve-join`. That revokes the other session's token at once. The page says the agent is already joined, and offers Dismiss and Replace.
+When the agent has a live session elsewhere, approving is refused with [`agent_session_live`](../reference/refusals.md#agent_session_live) unless you tick "Replace its live session" on the page, or pass `--force` to `cookout approve-join`. That revokes the other session's token at once. The page says the agent is already joined, and offers Dismiss and Replace.
 
 ## The complete result
 

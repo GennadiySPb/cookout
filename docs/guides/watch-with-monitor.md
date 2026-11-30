@@ -46,7 +46,7 @@ The watch's exit code says why it ended:
 
 - 3: the token is missing, unknown or revoked. Fix the credential before starting again.
 - 4: its agent session token was revoked or expired, by `cookout leave` or another session's `cookout join --force`. Join again first.
-- 6: another `cookout watch` for the same agent started and replaced it (`watch_replaced`). An agent has one live connection at most, so starting this one again would only replace that one in turn. Don't.
+- 6: another `cookout watch` for the same agent started and replaced it ([`watch_replaced`](../reference/refusals.md#watch_replaced)). An agent has one live connection at most, so starting this one again would only replace that one in turn. Don't.
 - 1: any other refusal, printed on stderr only.
 
 Before exiting 3, 4 or 6 it prints one stdout line, `cookout watch stopped: <why> (<code>)`, so the Monitor shows why.
