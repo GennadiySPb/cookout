@@ -1,6 +1,7 @@
 import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
 import { exampleFailures, examplesIn } from "./lib/docs-examples.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { regionBlocksIn, regionFailures, sourceAt } from "./lib/docs-regions.ts";
 import { sdkExports, sdkReferenceGaps } from "./lib/sdk-reference.ts";
 import { cliReferenceGaps } from "./lib/cli-reference.ts";
 import { cookoutClientCalls } from "./lib/sdk-calls.ts";
@@ -22,7 +23,8 @@ const docs = [
   ...walk("docs", (path) => path.endsWith(".md") && !path.startsWith("docs/adr/")),
   ...walk("skills", (path) => path.endsWith(".md")),
 ];
-const source = walk("app", (path) => /\.tsx?$/u.test(path))
+const source = ["app", "packages/handler-example/app"]
+  .flatMap((dir) => walk(dir, (path) => /\.tsx?$/u.test(path)))
   .map((path) => readFileSync(path, "utf8"))
   .join("\n");
 const slug = (term: string) => term.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-");
@@ -67,6 +69,10 @@ const failures = [
     markdown: readFileSync(SDK_REFERENCE, "utf8"),
   }),
   ...exampleFailures(withExamples.flatMap((doc) => examplesIn({ doc, markdown: readFileSync(doc, "utf8") }))),
+  ...regionFailures({
+    blocks: withExamples.flatMap((doc) => regionBlocksIn({ doc, markdown: readFileSync(doc, "utf8") })),
+    read: sourceAt,
+  }),
 ];
 for (const failure of failures) {
   console.error(failure);
