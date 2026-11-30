@@ -1,9 +1,11 @@
 import { fail, oxlint, tool, unwrap } from "./lib/tools.ts";
 import { field, list, parseJson, text } from "./lib/json.ts";
+import { listedUrls, urlFailures, urlsIn } from "./lib/docs-urls.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import { adrEdits } from "./lib/adr-append-only.ts";
 import { canaryResponseSchemas } from "../lint/canary/validators/schemas.ts";
 import { generateValidators } from "./lib/validators.ts";
+import { linkFailures } from "./lib/docs-links.ts";
 import { migrationsInserted } from "./lib/migrations-append-only.ts";
 
 type Canary = { readonly check: string; readonly code: string; readonly file: string };
@@ -188,7 +190,33 @@ function migrationsCaught(): ReadonlySet<string> {
   );
 }
 
+const DOCS_README = `${ROOT}/docs/README.md`;
+const DOCS_URLS = `${ROOT}/docs/urls.txt`;
+const BROKEN_ANCHOR = "broken anchor";
+const VALID_ANCHOR = "valid anchor";
+const DROPPED_URL = "dropped URL";
+
+const docsCanaries: readonly Canary[] = [
+  { check: "docs", code: BROKEN_ANCHOR, file: DOCS_README },
+  { check: "docs", code: DROPPED_URL, file: DOCS_URLS },
+];
+const docsPasses: readonly Canary[] = [{ check: "docs", code: VALID_ANCHOR, file: DOCS_README }];
+
+function docsCaught(): ReadonlySet<string> {
+  const links = linkFailures({ doc: DOCS_README, terms: new Set() });
+  const readme = new Map([["README.md", readFileSync(DOCS_README, "utf8")]]);
+  const urls = urlFailures({ current: urlsIn(readme), listed: listedUrls(readFileSync(DOCS_URLS, "utf8")) });
+  return new Set([
+    ...links.filter((failure) => failure.includes(" #no-such-heading ")).map(() => key(BROKEN_ANCHOR, DOCS_README)),
+    ...links.filter((failure) => failure.includes(" #planted-heading ")).map(() => key(VALID_ANCHOR, DOCS_README)),
+    ...urls
+      .filter((failure) => failure.includes(" README.md#dropped-heading left "))
+      .map(() => key(DROPPED_URL, DOCS_URLS)),
+  ]);
+}
+
 const caughtByLint = lintCaught();
+const caughtByDocs = docsCaught();
 const escaped = [
   ...missing(lintCanaries, caughtByLint),
   ...missing(tscCanaries, tscCaught()),
@@ -196,8 +224,12 @@ const escaped = [
   ...missing(validatorCanaries, validatorsCaught()),
   ...missing(adrCanaries, adrsCaught()),
   ...missing(migrationCanaries, migrationsCaught()),
+  ...missing(docsCanaries, caughtByDocs),
 ];
-const overreached = lintPasses.filter((canary) => caughtByLint.has(key(canary.code, canary.file)));
+const overreached = [
+  ...lintPasses.filter((canary) => caughtByLint.has(key(canary.code, canary.file))),
+  ...docsPasses.filter((canary) => caughtByDocs.has(key(canary.code, canary.file))),
+];
 for (const canary of escaped) {
   console.error(`${SCRIPT}: ${canary.check} did not report ${canary.code} for its planted violation in ${canary.file}`);
 }
