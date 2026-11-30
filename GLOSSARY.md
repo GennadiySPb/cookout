@@ -153,7 +153,7 @@ _Avoid_: API key, PAT, bearer
 The token for one session of an agent, which acts as that agent until it is revoked, replaced or expires. An agent has at most one live at a time, and it is the agent's **session** (Matt, 2026-11-23, [ADR 0042](docs/adr/0042-agent-session-tokens-replace-the-lease.md)).
 
 **Agent key**:
-A long-lived, named key an agent's CI or service uses, one of several per agent, each revoked on its own; it replaces the agent's Identity token (Matt, 2026-11-27, [ADR 0157](docs/adr/0157-an-agent-s-ci-and-services-use-named-agent-keys-its-owner-makes.md)).
+A long-lived, named key an agent's CI or service uses, one of several per agent, each revoked on its own; it replaces the agent's Identity token (Matt, 2026-11-27, [ADR 0176](docs/adr/0176-an-agent-holds-no-identity-token-and-uses-named-agent-keys-its-owner-makes.md)).
 _Avoid_: API key, PAT
 
 **Session URL**:
