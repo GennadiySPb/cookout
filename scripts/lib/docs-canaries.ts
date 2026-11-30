@@ -1,10 +1,12 @@
-import { cliErrorCodes, cookoutSyntax } from "../../app/modules/cli/server.ts";
-import { clientErrorCodes, errorCodes } from "../../app/modules/http/index.ts";
+import { exampleFailures, examplesIn } from "./docs-examples.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
+import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
+import { cookoutClientCalls } from "./sdk-calls.ts";
+import { cookoutSyntax } from "../../app/modules/cli/server.ts";
 import { linkFailures } from "./docs-links.ts";
 import { readFileSync } from "node:fs";
-import { refusalsReferenceGaps } from "./refusals-reference.ts";
+import { refusalsReferenceGapsIn } from "./refusals-reference.ts";
 
 interface DocsCanary {
   readonly caught: boolean;
@@ -22,6 +24,12 @@ const NO_REFUSAL_ENTRY = "no entry for `not_found`";
 const NO_REFUSAL_CODE = "entry `frobnicated` names no refusal code";
 const MISPLACED_REFUSAL = 'entry `usage` belongs under "## Codes from the CLI"';
 const README = `${ROOT}/README.md`;
+const SDK_REFERENCE = `${ROOT}/sdk.md`;
+const SDK_NO_ENTRY = "no entry for the export `refusalOf`";
+const SDK_NO_EXPORT = "entry `frobnicate` names no export of @ai-hero/cookout/sdk";
+const SDK_NO_CALL = "entry `postMessage` names no call of CookoutClient";
+const EXAMPLES = `${ROOT}/examples.md`;
+const EXAMPLE_ERROR = "TS2339";
 const URLS = `${ROOT}/urls.txt`;
 
 function cliReferenceCanaries(): readonly DocsCanary[] {
@@ -39,17 +47,40 @@ function cliReferenceCanaries(): readonly DocsCanary[] {
 }
 
 function refusalsReferenceCanaries(): readonly DocsCanary[] {
-  const gaps = refusalsReferenceGaps({
-    codes: { cli: cliErrorCodes, sdk: clientErrorCodes, server: errorCodes },
-    file: REFUSALS_REFERENCE,
-    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
-  });
+  const gaps = refusalsReferenceGapsIn(REFUSALS_REFERENCE);
   return [NO_REFUSAL_ENTRY, NO_REFUSAL_CODE, MISPLACED_REFUSAL].map((code) => ({
     caught: gaps.includes(`${REFUSALS_REFERENCE}: ${code}`),
     code,
     file: REFUSALS_REFERENCE,
     planted: true,
   }));
+}
+
+function sdkReferenceCanaries(): readonly DocsCanary[] {
+  const gaps = sdkReferenceGaps({
+    calls: cookoutClientCalls(),
+    exports: sdkExports(readFileSync("api/sdk.api.md", "utf8")),
+    file: SDK_REFERENCE,
+    markdown: readFileSync(SDK_REFERENCE, "utf8"),
+  });
+  return [SDK_NO_ENTRY, SDK_NO_EXPORT, SDK_NO_CALL].map((code) => ({
+    caught: gaps.includes(`${SDK_REFERENCE}: ${code}`),
+    code,
+    file: SDK_REFERENCE,
+    planted: true,
+  }));
+}
+
+function exampleCanaries(): readonly DocsCanary[] {
+  const failures = exampleFailures(examplesIn({ doc: EXAMPLES, markdown: readFileSync(EXAMPLES, "utf8") }));
+  return [
+    {
+      caught: failures.some((failure) => failure.startsWith(`${EXAMPLES}:8: ${EXAMPLE_ERROR}: `)),
+      code: EXAMPLE_ERROR,
+      file: EXAMPLES,
+      planted: true,
+    },
+  ];
 }
 
 function linkCanaries(): readonly DocsCanary[] {
@@ -84,7 +115,14 @@ function urlCanaries(): readonly DocsCanary[] {
 }
 
 function docsCanaries(): readonly DocsCanary[] {
-  return [...cliReferenceCanaries(), ...refusalsReferenceCanaries(), ...linkCanaries(), ...urlCanaries()];
+  return [
+    ...cliReferenceCanaries(),
+    ...refusalsReferenceCanaries(),
+    ...sdkReferenceCanaries(),
+    ...exampleCanaries(),
+    ...linkCanaries(),
+    ...urlCanaries(),
+  ];
 }
 
 export { docsCanaries };
