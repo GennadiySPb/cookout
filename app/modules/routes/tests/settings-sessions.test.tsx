@@ -137,6 +137,26 @@ it("clicking a header sorts by it, again reverses it, and the count line names t
   close();
 });
 
+it("clicking Made sorts by when each session was made, newest first", { timeout: 5000 }, async () => {
+  expect.hasAssertions();
+
+  const { browser } = await devicesOf("web-sessions-made-sort");
+  const close = await openSessions(browser);
+  await sessionRow("cookout CLI on web-sessions-made-sort-phone");
+  fireEvent.click(inSettings().getByRole("button", { name: "Made" }));
+
+  expect([sessionLabels("web-sessions-made-sort"), sortOf("Made")]).toStrictEqual([
+    [
+      "cookout CLI on web-sessions-made-sort-phone",
+      "cookout CLI on web-sessions-made-sort-browserThis browser",
+      "cookout CLI on web-sessions-made-sort-laptop",
+    ],
+    "descending",
+  ]);
+
+  close();
+});
+
 it("revoke in another session's menu asks first, then ends it, and the table shows it gone", {
   timeout: 5000,
 }, async () => {
