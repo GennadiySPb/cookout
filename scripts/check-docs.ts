@@ -1,13 +1,9 @@
 import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
 import { exampleFailures, examplesIn } from "./lib/docs-examples.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { refusalCodes, refusalsReferenceGaps } from "./lib/refusals-reference.ts";
 import { regionBlocksIn, regionFailures, sourceAt } from "./lib/docs-regions.ts";
-import { sdkExports, sdkReferenceGaps } from "./lib/sdk-reference.ts";
-import { cliReferenceGaps } from "./lib/cli-reference.ts";
-import { cookoutClientCalls } from "./lib/sdk-calls.ts";
-import { cookoutSyntax } from "../app/modules/cli/server.ts";
 import { linkFailures } from "./lib/docs-links.ts";
+import { referenceGaps } from "./lib/reference-gaps.ts";
 
 const walk = (dir: string, keep: (path: string) => boolean): readonly string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -49,10 +45,6 @@ function codeFailures(doc: string): readonly (string | undefined)[] {
   return [...readFileSync(doc, "utf8").matchAll(/`([^`\s]+)`/gu)].map((match) => codeFailure(doc, match[1] ?? ""));
 }
 
-const CLI_REFERENCE = "docs/reference/cli.md";
-const REFUSALS_REFERENCE = "docs/reference/refusals.md";
-const SDK_REFERENCE = "docs/reference/sdk.md";
-const SDK_REPORT = "api/sdk.api.md";
 const withExamples = docs.filter((doc) => doc === "README.md" || doc.startsWith("docs/"));
 
 const failures = [
@@ -62,18 +54,7 @@ const failures = [
     current: urlsIn(urlPages()),
     listed: listedUrls(readFileSync(URL_LIST, "utf8")),
   }),
-  ...cliReferenceGaps({ file: CLI_REFERENCE, markdown: readFileSync(CLI_REFERENCE, "utf8"), root: cookoutSyntax }),
-  ...refusalsReferenceGaps({
-    codes: refusalCodes,
-    file: REFUSALS_REFERENCE,
-    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
-  }),
-  ...sdkReferenceGaps({
-    calls: cookoutClientCalls(),
-    exports: sdkExports(readFileSync(SDK_REPORT, "utf8")),
-    file: SDK_REFERENCE,
-    markdown: readFileSync(SDK_REFERENCE, "utf8"),
-  }),
+  ...referenceGaps(),
   ...exampleFailures(withExamples.flatMap((doc) => examplesIn({ doc, markdown: readFileSync(doc, "utf8") }))),
   ...regionFailures({
     blocks: withExamples.flatMap((doc) => regionBlocksIn({ doc, markdown: readFileSync(doc, "utf8") })),

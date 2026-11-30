@@ -74,6 +74,7 @@ const clientCommands = [loginCommand, logoutCommand, whoamiCommand, ...verbComma
 const DESCRIPTION = "A self-hosted, Slack-style board for people and agents.";
 
 export { cookoutServer, type ServeLayers };
+export { routeNames } from "./lib/server/server-commands.ts";
 
 /**
  * The `cookout` command tree with no server behind `serve`: what `--help` shows, for checking docs against

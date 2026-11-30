@@ -1,11 +1,10 @@
+import { cliGaps, httpApiGaps } from "./reference-gaps.ts";
 import { exampleFailures, examplesIn } from "./docs-examples.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
 import { refusalCodes, refusalsReferenceGaps } from "./refusals-reference.ts";
 import { regionBlocksIn, regionFailures, sourceAt } from "./docs-regions.ts";
 import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
-import { cliReferenceGaps } from "./cli-reference.ts";
 import { cookoutClientCalls } from "./sdk-calls.ts";
-import { cookoutSyntax } from "../../app/modules/cli/server.ts";
 import { linkFailures } from "./docs-links.ts";
 import { readFileSync } from "node:fs";
 
@@ -18,6 +17,9 @@ interface DocsCanary {
 
 const ROOT = "lint/canary/docs";
 const CLI_REFERENCE = `${ROOT}/cli.md`;
+const HTTP_API_REFERENCE = `${ROOT}/http-api.md`;
+const NO_ROUTE_ENTRY = "no entry for `GET /v1/health`";
+const NO_ROUTE = "entry `POST /v1/frobnicate` names no route";
 const NO_ENTRY = "no entry for `cookout ack`";
 const NO_COMMAND = "entry `cookout frobnicate` names no cookout command";
 const REFUSALS_REFERENCE = `${ROOT}/refusals.md`;
@@ -36,11 +38,7 @@ const REGIONS = `${ROOT}/regions.md`;
 const REGION_DIFFERS = "the block differs from its region";
 
 function cliReferenceCanaries(): readonly DocsCanary[] {
-  const gaps = cliReferenceGaps({
-    file: CLI_REFERENCE,
-    markdown: readFileSync(CLI_REFERENCE, "utf8"),
-    root: cookoutSyntax,
-  });
+  const gaps = cliGaps(CLI_REFERENCE);
   return [NO_ENTRY, NO_COMMAND].map((code) => ({
     caught: gaps.includes(`${CLI_REFERENCE}: ${code}`),
     code,
@@ -90,6 +88,16 @@ function exampleCanaries(): readonly DocsCanary[] {
   ];
 }
 
+function httpApiReferenceCanaries(): readonly DocsCanary[] {
+  const gaps = httpApiGaps(HTTP_API_REFERENCE);
+  return [NO_ROUTE_ENTRY, NO_ROUTE].map((code) => ({
+    caught: gaps.includes(`${HTTP_API_REFERENCE}: ${code}`),
+    code,
+    file: HTTP_API_REFERENCE,
+    planted: true,
+  }));
+}
+
 function regionCanaries(): readonly DocsCanary[] {
   const blocks = regionBlocksIn({ doc: REGIONS, markdown: readFileSync(REGIONS, "utf8") });
   const failures = regionFailures({ blocks, read: sourceAt });
@@ -137,6 +145,7 @@ function urlCanaries(): readonly DocsCanary[] {
 function docsCanaries(): readonly DocsCanary[] {
   return [
     ...cliReferenceCanaries(),
+    ...httpApiReferenceCanaries(),
     ...refusalsReferenceCanaries(),
     ...sdkReferenceCanaries(),
     ...exampleCanaries(),
