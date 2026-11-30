@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const SKILL = readFileSync(new URL("../../skills/cookout/SKILL.md", import.meta.url), "utf8");
 const SESSION_URL = `"https://claude.ai/code/session_\${CLAUDE_CODE_REMOTE_SESSION_ID#cse_}"`;
 const joinStep = Option.getOrThrow(
-  Arr.findFirst(Str.split(SKILL, "\n"), Str.startsWith("3. `cookout join --as <your name>`")),
+  Arr.findFirst(Str.split(SKILL, "\n"), Str.startsWith("3. [`cookout join --as <your name>`]")),
 );
 
 it("the skill's join step sets the session URL for a Claude Code cloud session only", { timeout: 1000 }, () => {
@@ -49,7 +49,7 @@ it.each(["skill", "reference"] as const)(
 
     const text = DOCS[which]();
 
-    expect(text).toContain("`cookout watch` prints text lines");
+    expect(text).toMatch(/`cookout watch`(?:\]\([^)]+\))? prints text lines/u);
     expect(text).toContain("unless given `--json`");
   },
 );

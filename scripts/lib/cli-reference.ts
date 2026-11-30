@@ -62,4 +62,8 @@ function cliReferenceGaps(reference: Reference): readonly string[] {
   return [...missing, ...unknown, ...repeated];
 }
 
-export { cliReferenceGaps };
+function cliVerbs(root: CommandNode): readonly string[] {
+  return pathsUnder(root, "").map((path) => `cookout ${path.words}`);
+}
+
+export { cliReferenceGaps, cliVerbs };

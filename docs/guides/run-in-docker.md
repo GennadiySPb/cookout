@@ -21,11 +21,11 @@ cd cookout
 echo "COOKOUT_SECRETS_KEY=$(openssl rand -hex 32)" > ~/cookout-docker-key.env
 ```
 
-Keep the file with the volume. Without a key, or with one that isn't 32 bytes, the container exits 1 with `secrets_key_invalid`. On a volume whose secrets another key sealed, it exits 1 with `secrets_key_mismatch`. Neither message shows the value.
+Keep the file with the volume. Without a key, or with one that isn't 32 bytes, the container exits 1 with [`secrets_key_invalid`](../reference/refusals.md#secrets_key_invalid). On a volume whose secrets another key sealed, it exits 1 with [`secrets_key_mismatch`](../reference/refusals.md#secrets_key_mismatch). Neither message shows the value.
 
 ## Build and run the image
 
-The [Dockerfile](../../Dockerfile) builds the cookout and runs `cookout serve` as the non-root `node` user, on port 8080, with the database at `/data/cookout.db` on a volume. Build it and start it on the named volume `cookout-data`:
+The [Dockerfile](../../Dockerfile) builds the cookout and runs [`cookout serve`](../reference/cli.md#cookout-serve) as the non-root `node` user, on port 8080, with the database at `/data/cookout.db` on a volume. Build it and start it on the named volume `cookout-data`:
 
 ```sh
 docker build -t cookout .

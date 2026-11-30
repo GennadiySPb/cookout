@@ -1,5 +1,6 @@
-import { cliGaps, httpApiGaps } from "./reference-gaps.ts";
+import { cliGaps, httpApiGaps, referenceKinds } from "./reference-gaps.ts";
 import { exampleFailures, examplesIn } from "./docs-examples.ts";
+import { learnLinkFailures, mentionFailures, targetsOf } from "./docs-cross-links.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
 import { refusalCodes, refusalsReferenceGaps } from "./refusals-reference.ts";
 import { regionBlocksIn, regionFailures, sourceAt } from "./docs-regions.ts";
@@ -36,6 +37,12 @@ const EXAMPLE_ERROR = "TS2339";
 const URLS = `${ROOT}/urls.txt`;
 const REGIONS = `${ROOT}/regions.md`;
 const REGION_DIFFERS = "the block differs from its region";
+const CROSS_LINKS = `${ROOT}/cross-links.md`;
+const LEARN_LINKS = `${ROOT}/learn-links.md`;
+const UNLINKED = "`cookout ack` mentions cookout ack but doesn't link its entry";
+const LINKED = "`cookout whoami` mentions";
+const NO_LEARN = "entry `cookout ack` links to no docs/learn.md heading";
+const LEARNS = "entry `cookout whoami` links to no";
 
 function cliReferenceCanaries(): readonly DocsCanary[] {
   const gaps = cliGaps(CLI_REFERENCE);
@@ -142,6 +149,30 @@ function urlCanaries(): readonly DocsCanary[] {
   ];
 }
 
+function crossLinkCanaries(): readonly DocsCanary[] {
+  const mentions = mentionFailures({
+    file: CROSS_LINKS,
+    markdown: readFileSync(CROSS_LINKS, "utf8"),
+    targets: targetsOf(referenceKinds()),
+  });
+  const learns = learnLinkFailures({
+    mentioned: true,
+    names: ["cookout ack", "cookout whoami"],
+    reference: { file: LEARN_LINKS, markdown: readFileSync(LEARN_LINKS, "utf8") },
+  });
+  return [
+    {
+      caught: mentions.some((failure) => failure.includes(UNLINKED)),
+      code: UNLINKED,
+      file: CROSS_LINKS,
+      planted: true,
+    },
+    { caught: mentions.some((failure) => failure.includes(LINKED)), code: LINKED, file: CROSS_LINKS, planted: false },
+    { caught: learns.includes(`${LEARN_LINKS}: ${NO_LEARN}`), code: NO_LEARN, file: LEARN_LINKS, planted: true },
+    { caught: learns.some((failure) => failure.includes(LEARNS)), code: LEARNS, file: LEARN_LINKS, planted: false },
+  ];
+}
+
 function docsCanaries(): readonly DocsCanary[] {
   return [
     ...cliReferenceCanaries(),
@@ -152,6 +183,7 @@ function docsCanaries(): readonly DocsCanary[] {
     ...regionCanaries(),
     ...linkCanaries(),
     ...urlCanaries(),
+    ...crossLinkCanaries(),
   ];
 }
 

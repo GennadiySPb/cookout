@@ -43,7 +43,7 @@ Codes any route can answer with:
 
 Whether the board is up, for a platform's health probe.
 
-Who may: anyone, with no token and any `Host`.
+Who may: anyone, with no token and any `Host`: it needs no [Session](../learn.md#session).
 
 Answer: `{ status: "ok", time }`, `time` being the board's clock.
 
@@ -1118,6 +1118,8 @@ Answer: `{ deactivatedQuietAgent }`, with `read: true`.
 Refusals: 404 [`deactivated_quiet_agent_not_found`](refusals.md#deactivated_quiet_agent_not_found) when the caller has no such entry.
 
 ## Events
+
+Concepts: [Live connection](../learn.md#live-connection), [Inbox](../learn.md#inbox), [Presence](../learn.md#presence).
 
 `GET /v1/events` opens the caller's live stream as Server-Sent Events, with content type text/event-stream and `cache-control: no-cache`. Send it with the caller's token, like any other route. Two query parameters change what it sends:
 

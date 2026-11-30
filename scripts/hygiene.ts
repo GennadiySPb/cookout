@@ -1,4 +1,4 @@
-import { SETTINGS_PAGE, settingsReferenceFindings } from "./lib/settings-reference.ts";
+import { SETTINGS_PAGE, configReads, settingsReferenceFindings } from "./lib/settings-reference.ts";
 import { duplicateNumbers, takenOnV1 } from "./lib/adr-numbers.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { MIGRATION_LISTS } from "./lib/migration-lists.ts";
@@ -34,14 +34,6 @@ const workspaceFile = () =>
   existsSync("pnpm-workspace.yaml") && git(["ls-files", "pnpm-workspace.yaml"]).length > 0
     ? []
     : ["pnpm-workspace.yaml is missing from the repo root. Without it, pnpm in a worktree writes to another checkout."];
-
-const VARIABLE = /["'`]([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)["'`]|\benv\.([A-Z][A-Z0-9_]*)/g;
-
-const configReads = () => {
-  const files = git(["ls-files", "app/modules/config"]).filter((file) => !file.includes("/tests/"));
-  const source = files.map((file) => readFileSync(file, "utf8")).join("\n");
-  return new Set([...source.matchAll(VARIABLE)].map(([, quoted, member]) => quoted ?? member ?? ""));
-};
 
 const exampleLines = () =>
   new Set(
