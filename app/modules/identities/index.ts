@@ -239,7 +239,7 @@ export const identityDisplayNamePath = "/v1/identities/:name/display-name";
 
 /**
  * `POST /v1/session` (a human's bearer token): logs the web UI in, answering with the identity and a cookie holding
- * a new Login credential (ADR 0103); an agent gets 403 `human_only`. `DELETE /v1/session` revokes it and clears it.
+ * a new Login credential (ADR 0153); an agent gets 403 `human_only`. `DELETE /v1/session` revokes it and clears it.
  */
 export const sessionPath = "/v1/session";
 

@@ -4,7 +4,7 @@
 
 ## Context
 
-Since [ADR 0114](0114-release-is-the-gate-on-the-newest-green-v1-commit.md), Check on v1 runs the static checks, the unit tests and coverage, and only Release runs the browser tests. [ADR 0105](0105-check-runs-8-jobs-only-on-v1-and-merge-ticket-branches.md) took Check off pull requests. A pull request merged on GitHub therefore ran no Check before it landed. On 2026-11-25 this let a slow browser test (#715), a relative-time browser test (#735), a coverage gap (#726) and an unformatted ADR (#729) reach v1, and each held back every deploy until Release ran.
+Since [ADR 0114](0114-release-is-the-gate-on-the-newest-green-v1-commit.md), Check on v1 runs the static checks, the unit tests and coverage, and only Release runs the browser tests. ADR 0105 took Check off pull requests. A pull request merged on GitHub therefore ran no Check before it landed. On 2026-11-25 this let a slow browser test (#715), a relative-time browser test (#735), a coverage gap (#726) and an unformatted ADR (#729) reach v1, and each held back every deploy until Release ran.
 
 ## Decision
 
