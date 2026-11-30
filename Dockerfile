@@ -1,5 +1,5 @@
 # The cookout server: `cookout serve` on SQLite, with the database on the /data volume.
-# Build: docker build -t cookout .   Recipes: docs/verification.md ("Run it in Docker").
+# Build: docker build -t cookout .   Guide: docs/guides/run-in-docker.md. Recipes: docs/verification.md ("Run it in Docker").
 
 FROM node:22-slim AS base
 ENV PNPM_HOME=/pnpm

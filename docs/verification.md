@@ -739,51 +739,21 @@ The brackets stop the pattern matching the shell that runs `pkill` itself. It st
 
 ## Run it in Docker
 
-The [Dockerfile](../Dockerfile) builds the cookout with `pnpm build` and runs `node dist/main.js serve` as the non-root `node` user, with `PORT=8080` and the database at `COOKOUT_DB=/data/cookout.db`, on a volume. The first admin comes from a setup link ([ADR 0162](adr/0162-the-first-admin-comes-from-a-setup-link-and-the-admin-token-is-optional.md)); `COOKOUT_ADMIN_TOKEN` and `COOKOUT_ADMIN_NAME` are ignored, and set they only print a warning ([ADR 0163](adr/0163-people-hold-no-identity-token-and-admins-get-back-in-by-a-boot-login-link.md)). `COOKOUT_SECRETS_KEY` is required: 32 random bytes as hex or base64, which encrypt trigger tokens, trigger header values and Webhook command secrets in the store. Without it, or with one that isn't 32 bytes, the container exits 1 with `secrets_key_invalid`; on a store whose secrets another key sealed, it exits 1 with `secrets_key_mismatch` ([ADR 0150](adr/0150-trigger-tokens-and-webhook-command-secrets-are-encrypted-at-rest.md)). Neither message shows the value. Set any other variable from `.env.example` with `-e`. Make a key into an env file, build the image and start it on the named volume `cookout-data`:
+[Run cookout in Docker](guides/run-in-docker.md) builds the image from the [Dockerfile](../Dockerfile) and starts it as the container `cookout` on the named volume `cookout-data`, with the key in `~/cookout-docker-key.env`; follow it first. The first admin comes from a setup link ([ADR 0162](adr/0162-the-first-admin-comes-from-a-setup-link-and-the-admin-token-is-optional.md)); `COOKOUT_ADMIN_TOKEN` and `COOKOUT_ADMIN_NAME` are ignored, and set they only print a warning ([ADR 0163](adr/0163-people-hold-no-identity-token-and-admins-get-back-in-by-a-boot-login-link.md)). The key encrypts trigger tokens, trigger header values and Webhook command secrets in the store ([ADR 0150](adr/0150-trigger-tokens-and-webhook-command-secrets-are-encrypted-at-rest.md)).
+
+To be the first admin from the command line instead of the browser, redeem the boot's setup link with `scripts/link-session.ts` (as in "Run the end-to-end suite"), which names the admin `admin` and prints their web session, and write the address and the session to the env file, then drive it with the CLI as in the recipes above:
 
 ```sh
-echo "COOKOUT_SECRETS_KEY=$(openssl rand -hex 32)" > /tmp/cookout-docker-key.env
-docker build -t cookout .
-docker run --rm -d --name cookout -p 8080:8080 -v cookout-data:/data --env-file /tmp/cookout-docker-key.env cookout
-```
-
-If port 8080 is taken on your machine, map another one (`-p 18080:8080`) and use it in the commands below. Check that it is up and healthy, and that it doesn't run as root:
-
-```sh
-curl -fsS localhost:8080/v1/health
-docker inspect cookout --format '{{.State.Health.Status}}'
-docker inspect cookout --format '{{.Config.User}}'
-```
-
-The health check prints `{ "status": "ok", "time" }`. Docker's own `HEALTHCHECK` polls the same `/v1/health` every 10 s, so the status reads `starting` for the first few seconds, then `healthy`. The user is `node`.
-
-While the store has no admin, each boot prints a one-time setup link before its `listening` line: one JSON line `{"expiresAt", "setupLink"}`, the link `<board>/#/setup-link/<secret>` (the board is `COOKOUT_PUBLIC_URL` when set, the listening address otherwise), good for 24 hours, and a new one replaces any earlier one. Read it from the logs, open it in a browser, and the page asks for a name and an optional display name, then makes that person an admin and opens the inbox. To be that admin from the command line instead, redeem it with `scripts/link-session.ts` (as in "Run the end-to-end suite"), which names the admin `admin` and prints their web session, and write the address and the session to the env file, then drive it with the CLI as in the recipes above:
-
-````sh
 docker logs cookout 2> /dev/null | node scripts/link-session.ts http://127.0.0.1:8080 | sed 's|^|COOKOUT_URL=http://127.0.0.1:8080 COOKOUT_ALLOW_HUMAN=1 COOKOUT_TOKEN=|' > /tmp/cookout-docker.env
 env $(cat /tmp/cookout-docker.env) node app/main.ts identity create ada
-``` Once an admin exists, a boot prints nothing about it and the link is refused with 404 `setup_link_not_found`. `cookout admin` runs on the container's own store, with no running server or session needed: `setup-link` prints a fresh link while there is no admin (and `admin_exists` once there is), and `login-link <name>` prints `{"expiresAt", "loginLink"}`, a 15-minute one-time login link for that human, which posts them a Login alert naming the server console:
-
-```sh
-docker logs cookout | grep setupLink
-docker exec cookout cookout admin login-link ada
-````
-
-An unknown name exits 1 with `identity_not_found`, and an agent's with `human_only`. A login link from the console logs you in from the command line too, once the setup link's session is gone: `docker exec cookout cookout admin login-link admin | node scripts/link-session.ts http://127.0.0.1:8080` prints a fresh session for `admin`.
-
-The SQLite file lives on the volume, so the board outlives the container. Stop it and start it again on the same volume with the same key, and `ada` is still there and the admin's session still works. A different `COOKOUT_SECRETS_KEY` on a restart exits 1 with `secrets_key_mismatch`.
-
-```sh
-docker stop cookout
-docker run --rm -d --name cookout -p 8080:8080 -v cookout-data:/data --env-file /tmp/cookout-docker-key.env cookout
-env $(cat /tmp/cookout-docker.env) node app/main.ts identity list
 ```
 
-`docker stop` may return before `--rm` has removed the container; if the second `docker run` says the name is in use, run it again. Follow the logs with `docker logs -f cookout`. To start over on an empty board, stop it and delete the volume:
+Once an admin exists, a boot prints nothing about it and the link is refused with 404 `setup_link_not_found`. A login link from the server console logs you in from the command line too, once the setup link's session is gone: `docker exec cookout cookout admin login-link admin | node scripts/link-session.ts http://127.0.0.1:8080` prints a fresh session for `admin` ([Get back in as an admin](guides/get-back-in-as-an-admin.md)).
+
+Stop it and start it again on the same volume with the same key, as the guide's complete result does, and `ada` is still there and the admin's session still works:
 
 ```sh
-docker stop cookout
-docker volume rm cookout-data
+env $(cat /tmp/cookout-docker.env) node app/main.ts identity list
 ```
 
 ## Deploy it to Fly
