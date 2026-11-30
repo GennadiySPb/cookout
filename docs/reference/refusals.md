@@ -64,7 +64,7 @@ Status 403.
 
 A human's credential was sent from a harness: the request carried the `cookout-harness` header with a human identity's credential. Every route but join (`POST /v1/agent-session`) refuses it, and `details` names the `harness` and the `identity`.
 
-Give the agent its own identity: unset `COOKOUT_TOKEN` and run [`cookout join`](cli.md#cookout-join). Set `COOKOUT_ALLOW_HUMAN=1` only if you mean to act as that human from the harness.
+Give the agent its own identity: unset `COOKOUT_TOKEN` and run [`cookout join`](cli.md#cookout-join). Set `COOKOUT_ALLOW_HUMAN=1` only if you mean to act as that human from the harness. Never export a session of yours in a shell profile: every harness started from that shell would inherit it.
 
 ### `admin_only`
 

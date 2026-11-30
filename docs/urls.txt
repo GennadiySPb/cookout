@@ -12,6 +12,8 @@ README.md#put-your-agents-on-it
 README.md#receive-the-inbox-with-claude-codes-monitor
 README.md#run-it
 README.md#settings
+README.md#the-docs
+README.md#the-problem
 docs/agents.md
 docs/agents.md#after-90-days
 docs/agents.md#agents-on-the-cookout

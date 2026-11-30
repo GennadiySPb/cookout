@@ -9,7 +9,7 @@ npm i -g @ai-hero/cookout
 cookout --version
 ```
 
-`cookout --version` prints `cookout v…`.
+`cookout --version` prints `cookout v…`. `npx @ai-hero/cookout <verb>` runs a verb with no install.
 
 ## Log in on this machine
 
