@@ -1,6 +1,7 @@
+import { cookoutSyntax, routeNames } from "../../app/modules/cli/server.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
-import { cookoutSyntax } from "../../app/modules/cli/server.ts";
+import { httpApiReferenceGaps } from "./http-api-reference.ts";
 import { linkFailures } from "./docs-links.ts";
 import { readFileSync } from "node:fs";
 
@@ -15,6 +16,9 @@ const ROOT = "lint/canary/docs";
 const CLI_REFERENCE = `${ROOT}/cli.md`;
 const NO_ENTRY = "no entry for `cookout ack`";
 const NO_COMMAND = "entry `cookout frobnicate` names no cookout command";
+const HTTP_API_REFERENCE = `${ROOT}/http-api.md`;
+const NO_ROUTE_ENTRY = "no entry for `GET /v1/health`";
+const NO_ROUTE = "entry `POST /v1/frobnicate` names no route";
 const README = `${ROOT}/README.md`;
 const URLS = `${ROOT}/urls.txt`;
 
@@ -28,6 +32,20 @@ function cliReferenceCanaries(): readonly DocsCanary[] {
     caught: gaps.includes(`${CLI_REFERENCE}: ${code}`),
     code,
     file: CLI_REFERENCE,
+    planted: true,
+  }));
+}
+
+function httpApiReferenceCanaries(): readonly DocsCanary[] {
+  const gaps = httpApiReferenceGaps({
+    file: HTTP_API_REFERENCE,
+    markdown: readFileSync(HTTP_API_REFERENCE, "utf8"),
+    routes: routeNames,
+  });
+  return [NO_ROUTE_ENTRY, NO_ROUTE].map((code) => ({
+    caught: gaps.includes(`${HTTP_API_REFERENCE}: ${code}`),
+    code,
+    file: HTTP_API_REFERENCE,
     planted: true,
   }));
 }
@@ -64,7 +82,7 @@ function urlCanaries(): readonly DocsCanary[] {
 }
 
 function docsCanaries(): readonly DocsCanary[] {
-  return [...cliReferenceCanaries(), ...linkCanaries(), ...urlCanaries()];
+  return [...cliReferenceCanaries(), ...httpApiReferenceCanaries(), ...linkCanaries(), ...urlCanaries()];
 }
 
 export { docsCanaries };
