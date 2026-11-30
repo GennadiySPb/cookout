@@ -4,6 +4,7 @@ import type { FileSystem, Path } from "effect";
 import type { RunOutput, RunnerLog } from "./runner-log.ts";
 import { home, proxyEnvironment, wakeRunVariable } from "../../../config/server.ts";
 import { printErrorLine, printLine } from "./output.ts";
+import type { CallFailure } from "./adapters/call-failure.ts";
 import type { InboxItem } from "../../../sdk/index.ts";
 import type { Registration } from "./registrations.ts";
 import type { WakeRunFailure } from "../../../presence/index.ts";
@@ -65,7 +66,7 @@ interface Woke {
 function wakeFailed(woke: Woke, { place, settle }: Woken) {
   return (failed: { readonly message: string }): Effect.Effect<void> =>
     Effect.gen(function* recordWakeFailed() {
-      const error = { code: "wake_command_failed", message: failed.message };
+      const error: CallFailure = { code: "wake_command_failed", message: failed.message };
       yield* place.log.record(woke.agent, { error, messages: woke.messages, type: "wake-failed" });
       yield* settle(Option.none());
       yield* printErrorLine({ ...woke, error });
