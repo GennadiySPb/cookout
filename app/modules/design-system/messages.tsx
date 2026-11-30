@@ -2,6 +2,7 @@
  * The design system's messages: message lists, a message and its parts, threads, reactions, menus and identity cards (`layout.tsx` has the design system as a whole).
  *
  * - `ActionMenu` is a menu outside a message: right-clicking its children, or Shift+F10 or the menu key in them, opens its `choices` (each showing its `keys`) as a context menu named by its `label`; a More actions button (or `buttonLabel`), shown on hover or focus (`inline`: before a name), opens them as a dropdown. A `disabled` one draws its children alone, in the same elements, with no menu.
+ * - `MoreActions` is a More actions button (named by `label`) always on show, such as a table row's, that opens its `choices` as a dropdown; a `destructive` choice is in the destructive colour.
  * - `PersonMenu` is a name's `ActionMenu`; under a `PersonKeysArea`, its keys (View profile, Message, Copy name, said through the keys' `announce`) act on the name while focus is in it; until the name's identity is known it is a `disabled` one; Message, its menu item and its key, only under an `IdentityCardComposer`, where there is a message box to mention them in.
  * - `Mention` is an `@` mention in a message's text, in the mention colour when it is the reader's own (`mine`), and
  *   muted when it names a Feeder (`feeder`), which it links to without mentioning (ADR 0160).
@@ -50,6 +51,7 @@ export {
   Mention,
   IdentityCard,
   PersonMenu,
+  MoreActions,
   PersonKeysArea,
   MessageKeys,
   MessageActions,
