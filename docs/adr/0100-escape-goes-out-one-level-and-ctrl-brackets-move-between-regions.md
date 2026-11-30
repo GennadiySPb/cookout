@@ -1,6 +1,6 @@
 # Escape goes out one level, and Ctrl+[ / Ctrl+] move between regions
 
-2026-11-25 (mattpocock/cookout#422, spec #417). Builds on [ADR 0087](0087-one-keymap-owns-every-keyboard-shortcut.md) and [ADR 0094](0094-a-keymap-binding-gives-some-of-its-scopes-actions.md). The ladder and the region keys are Matt's (thread 3447, msg 3484, round 2 Q3 and Q4); the shape here is the chief of staff's, pending Matt.
+2026-11-25 (mattpocock/cookout#422, spec #417). Builds on ADR 0087 and ADR 0094. The ladder and the region keys are Matt's (thread 3447, msg 3484, round 2 Q3 and Q4); the shape here is the chief of staff's, pending Matt.
 
 ## Decision
 
