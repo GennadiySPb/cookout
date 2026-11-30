@@ -1,5 +1,22 @@
 # @ai-hero/cookout
 
+## 0.13.6
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - docs/reference/http-api.md with a two-way route check (#1095) (#1106)
+  - README as the front door, and finish the docs/agents.md stub (#1109) (#1110)
+  - Guides: log in without a browser, remote join, cloud proxy, CI, Monitor (#1102) (#1105)
+  - Quick starts (agent, SDK) and the skill linking to the docs (#1104) (#1108)
+  - Guides: wake on a mention, routines, workers, Webhook command handler (#1103) (#1107)
+  - docs/reference/refusals.md with a two-way code check (#1096) (#1101)
+  - Guides: deploy to Fly, Render, Docker, and get back in as an admin (#1097) (#1100)
+  - SDK reference with coverage check and typechecked examples (#1094) (#1099)
+  - docs/learn.md: every concept in learning-graph order (#1093) (#1098)
+  - Docs checks: README and anchors in the link check, docs/urls.txt redirects (#1084) (#1089)
+  - docs/reference/cli.md: one entry per cookout verb, with a two-way coverage check (#1085) (#1090)
+
 ## 0.13.5
 
 ### Patch Changes
