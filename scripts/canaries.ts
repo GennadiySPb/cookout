@@ -5,6 +5,7 @@ import { adrEdits } from "./lib/adr-append-only.ts";
 import { canaryResponseSchemas } from "../lint/canary/validators/schemas.ts";
 import { generateValidators } from "./lib/validators.ts";
 import { migrationsInserted } from "./lib/migrations-append-only.ts";
+import { settingsReferenceFindings } from "./lib/settings-reference.ts";
 
 type Canary = { readonly check: string; readonly code: string; readonly file: string };
 
@@ -188,6 +189,22 @@ function migrationsCaught(): ReadonlySet<string> {
   );
 }
 
+const SETTINGS_CANARY = `${ROOT}/settings/settings.md`;
+const SETTINGS_CODE = "but config never reads it";
+
+const settingsCanaries: readonly Canary[] = [{ check: "hygiene", code: SETTINGS_CODE, file: SETTINGS_CANARY }];
+
+function settingsCaught(): ReadonlySet<string> {
+  const findings = settingsReferenceFindings({
+    page: readFileSync(SETTINGS_CANARY, "utf8"),
+    path: SETTINGS_CANARY,
+    reads: new Set(["PORT"]),
+  });
+  return new Set(
+    findings.filter((finding) => finding.includes(SETTINGS_CODE)).map(() => key(SETTINGS_CODE, SETTINGS_CANARY)),
+  );
+}
+
 const caughtByLint = lintCaught();
 const escaped = [
   ...missing(lintCanaries, caughtByLint),
@@ -196,6 +213,7 @@ const escaped = [
   ...missing(validatorCanaries, validatorsCaught()),
   ...missing(adrCanaries, adrsCaught()),
   ...missing(migrationCanaries, migrationsCaught()),
+  ...missing(settingsCanaries, settingsCaught()),
 ];
 const overreached = lintPasses.filter((canary) => caughtByLint.has(key(canary.code, canary.file)));
 for (const canary of escaped) {
