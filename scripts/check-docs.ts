@@ -1,9 +1,11 @@
 import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
+import { cliErrorCodes, cookoutSyntax } from "../app/modules/cli/server.ts";
+import { clientErrorCodes, errorCodes } from "../app/modules/http/index.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { cliReferenceGaps } from "./lib/cli-reference.ts";
-import { cookoutSyntax } from "../app/modules/cli/server.ts";
 import { join } from "node:path";
 import { linkFailures } from "./lib/docs-links.ts";
+import { refusalsReferenceGaps } from "./lib/refusals-reference.ts";
 
 const walk = (dir: string, keep: (path: string) => boolean): readonly string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -45,6 +47,7 @@ function codeFailures(doc: string): readonly (string | undefined)[] {
 }
 
 const CLI_REFERENCE = "docs/reference/cli.md";
+const REFUSALS_REFERENCE = "docs/reference/refusals.md";
 
 const failures = [
   ...docs.flatMap((doc) => linkFailures({ doc, terms })),
@@ -54,6 +57,11 @@ const failures = [
     listed: listedUrls(readFileSync(URL_LIST, "utf8")),
   }),
   ...cliReferenceGaps({ file: CLI_REFERENCE, markdown: readFileSync(CLI_REFERENCE, "utf8"), root: cookoutSyntax }),
+  ...refusalsReferenceGaps({
+    codes: { cli: cliErrorCodes, sdk: clientErrorCodes, server: errorCodes },
+    file: REFUSALS_REFERENCE,
+    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
+  }),
 ];
 for (const failure of failures) {
   console.error(failure);

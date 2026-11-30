@@ -1,8 +1,10 @@
+import { cliErrorCodes, cookoutSyntax } from "../../app/modules/cli/server.ts";
+import { clientErrorCodes, errorCodes } from "../../app/modules/http/index.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
-import { cookoutSyntax } from "../../app/modules/cli/server.ts";
 import { linkFailures } from "./docs-links.ts";
 import { readFileSync } from "node:fs";
+import { refusalsReferenceGaps } from "./refusals-reference.ts";
 
 interface DocsCanary {
   readonly caught: boolean;
@@ -15,6 +17,10 @@ const ROOT = "lint/canary/docs";
 const CLI_REFERENCE = `${ROOT}/cli.md`;
 const NO_ENTRY = "no entry for `cookout ack`";
 const NO_COMMAND = "entry `cookout frobnicate` names no cookout command";
+const REFUSALS_REFERENCE = `${ROOT}/refusals.md`;
+const NO_REFUSAL_ENTRY = "no entry for `not_found`";
+const NO_REFUSAL_CODE = "entry `frobnicated` names no refusal code";
+const MISPLACED_REFUSAL = 'entry `usage` belongs under "## Codes from the CLI"';
 const README = `${ROOT}/README.md`;
 const URLS = `${ROOT}/urls.txt`;
 
@@ -28,6 +34,20 @@ function cliReferenceCanaries(): readonly DocsCanary[] {
     caught: gaps.includes(`${CLI_REFERENCE}: ${code}`),
     code,
     file: CLI_REFERENCE,
+    planted: true,
+  }));
+}
+
+function refusalsReferenceCanaries(): readonly DocsCanary[] {
+  const gaps = refusalsReferenceGaps({
+    codes: { cli: cliErrorCodes, sdk: clientErrorCodes, server: errorCodes },
+    file: REFUSALS_REFERENCE,
+    markdown: readFileSync(REFUSALS_REFERENCE, "utf8"),
+  });
+  return [NO_REFUSAL_ENTRY, NO_REFUSAL_CODE, MISPLACED_REFUSAL].map((code) => ({
+    caught: gaps.includes(`${REFUSALS_REFERENCE}: ${code}`),
+    code,
+    file: REFUSALS_REFERENCE,
     planted: true,
   }));
 }
@@ -64,7 +84,7 @@ function urlCanaries(): readonly DocsCanary[] {
 }
 
 function docsCanaries(): readonly DocsCanary[] {
-  return [...cliReferenceCanaries(), ...linkCanaries(), ...urlCanaries()];
+  return [...cliReferenceCanaries(), ...refusalsReferenceCanaries(), ...linkCanaries(), ...urlCanaries()];
 }
 
 export { docsCanaries };
