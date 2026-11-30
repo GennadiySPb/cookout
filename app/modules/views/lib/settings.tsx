@@ -6,9 +6,10 @@ import type { IdentityName } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import type { SettingsSection } from "../../paths/index.ts";
 import { SettingsSections } from "./settings-sections.tsx";
+import { useSettingsLink } from "./use-settings-link.ts";
 
 const TEXT = {
-  description: "Your profile, the theme, display toggles, your agents and your sessions",
+  description: "Your account, how the board looks and your sessions",
   title: "Settings",
 } as const;
 
@@ -24,6 +25,7 @@ interface SettingsProps {
 
 export function SettingsView(props: SettingsProps): ReactNode {
   const handleLogOut = props.session.logOut;
+  useSettingsLink(props.section);
   return (
     <Pane>
       <PaneHeader description={TEXT.description} sans title={TEXT.title} />

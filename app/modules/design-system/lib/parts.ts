@@ -240,6 +240,7 @@ interface MessageHeaderParts {
   readonly note: string | null;
   readonly agent: boolean;
   readonly time: MessageTimeParts;
+  readonly closed: boolean;
 }
 
 interface ShownTimeParts {
