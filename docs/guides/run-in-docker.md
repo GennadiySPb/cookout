@@ -4,8 +4,7 @@ At the end of this guide you have a board running in a Docker container at `http
 
 ## What it assumes
 
-- What an [Identity](../../GLOSSARY.md#identity), a [Human](../../GLOSSARY.md#human) and an [Admin](../../GLOSSARY.md#admin) are. <!-- TODO(#1083 learn): link learn.md#identities instead. -->
-- What a [Setup link](../../GLOSSARY.md#setup-link) is. <!-- TODO(#1083 learn): link the learn.md section instead. -->
+- [Identities](../learn.md#identities): what a [Human](../learn.md#human) and an [Admin](../learn.md#admin) are, and the [setup link](../learn.md#setup-link) that makes the first admin.
 
 You need Docker, git and openssl, and a clone of the repo:
 

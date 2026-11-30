@@ -4,8 +4,8 @@ At the end of this guide you are logged in to your board again, from a link prin
 
 ## What it assumes
 
-- What a [Human](../../GLOSSARY.md#human) and an [Admin](../../GLOSSARY.md#admin) are. <!-- TODO(#1083 learn): link learn.md#identities instead. -->
-- What a [Session](../../GLOSSARY.md#session), a [Setup link](../../GLOSSARY.md#setup-link) and a [Login alert](../../GLOSSARY.md#login-alert) are. <!-- TODO(#1083 learn): link learn.md#sessions instead. -->
+- [Identities](../learn.md#identities): what a [Human](../learn.md#human) and an [Admin](../learn.md#admin) are, and the [setup link](../learn.md#setup-link) that makes the first admin.
+- [Sessions](../learn.md#sessions): what a [Session](../learn.md#session) and a [Login alert](../learn.md#login-alert) are.
 
 Both commands below are the server console: they run where [`cookout serve`](../reference/cli.md#cookout-serve) runs and open its store directly. Each needs the same database settings as `serve` ([`DATABASE_URL`](../reference/settings.md#database_url), or [`COOKOUT_DB`](../reference/settings.md#cookout_db) or `--db`) and the same [`COOKOUT_SECRETS_KEY`](../reference/settings.md#cookout_secrets_key). Each link starts with [`COOKOUT_PUBLIC_URL`](../reference/settings.md#cookout_public_url), or, without it, `http://localhost:<PORT>`.
 
