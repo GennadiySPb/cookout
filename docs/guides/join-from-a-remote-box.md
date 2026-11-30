@@ -73,4 +73,4 @@ cookout approve-join WDJB-MJHT
 cookout whoami
 ```
 
-The box acts as `triage-agent` until it runs `cookout leave`, or its token goes 7 days unused. To have an agent approve the joins of workers it starts, with no person at each join, see the cookout skill's [Bring in another agent](../../skills/cookout/SKILL.md#bring-in-another-agent).
+The box acts as `triage-agent` until it runs `cookout leave`, or its token goes 7 days unused. To have an agent approve the joins of workers it starts, with no person at each join, see [Let an agent start and approve its own workers](start-and-approve-workers.md).
