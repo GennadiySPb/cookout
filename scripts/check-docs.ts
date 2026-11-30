@@ -1,5 +1,7 @@
 import { dirname, join } from "node:path";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { cliReferenceGaps } from "./lib/cli-reference.ts";
+import { cookoutSyntax } from "../app/modules/cli/server.ts";
 
 const walk = (dir: string, keep: (path: string) => boolean): readonly string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -62,7 +64,12 @@ const failuresIn = (doc: string): readonly (string | undefined)[] => {
   ];
 };
 
-const failures = docs.flatMap(failuresIn).filter((failure) => failure !== undefined);
+const CLI_REFERENCE = "docs/reference/cli.md";
+
+const failures = [
+  ...docs.flatMap(failuresIn).filter((failure) => failure !== undefined),
+  ...cliReferenceGaps({ file: CLI_REFERENCE, markdown: readFileSync(CLI_REFERENCE, "utf8"), root: cookoutSyntax }),
+];
 for (const failure of failures) {
   console.error(failure);
 }

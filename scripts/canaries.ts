@@ -3,6 +3,8 @@ import { field, list, parseJson, text } from "./lib/json.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import { adrEdits } from "./lib/adr-append-only.ts";
 import { canaryResponseSchemas } from "../lint/canary/validators/schemas.ts";
+import { cliReferenceGaps } from "./lib/cli-reference.ts";
+import { cookoutSyntax } from "../app/modules/cli/server.ts";
 import { generateValidators } from "./lib/validators.ts";
 import { migrationsInserted } from "./lib/migrations-append-only.ts";
 
@@ -188,6 +190,28 @@ function migrationsCaught(): ReadonlySet<string> {
   );
 }
 
+const CLI_REFERENCE_CANARY = `${ROOT}/docs/cli.md`;
+const NO_ENTRY = "no entry for `cookout ack`";
+const NO_COMMAND = "entry `cookout frobnicate` names no cookout command";
+
+const cliReferenceCanaries: readonly Canary[] = [
+  { check: "docs", code: NO_ENTRY, file: CLI_REFERENCE_CANARY },
+  { check: "docs", code: NO_COMMAND, file: CLI_REFERENCE_CANARY },
+];
+
+function cliReferenceCaught(): ReadonlySet<string> {
+  const gaps = cliReferenceGaps({
+    file: CLI_REFERENCE_CANARY,
+    markdown: readFileSync(CLI_REFERENCE_CANARY, "utf8"),
+    root: cookoutSyntax,
+  });
+  return new Set(
+    [NO_ENTRY, NO_COMMAND]
+      .filter((code) => gaps.includes(`${CLI_REFERENCE_CANARY}: ${code}`))
+      .map((code) => key(code, CLI_REFERENCE_CANARY)),
+  );
+}
+
 const caughtByLint = lintCaught();
 const escaped = [
   ...missing(lintCanaries, caughtByLint),
@@ -196,6 +220,7 @@ const escaped = [
   ...missing(validatorCanaries, validatorsCaught()),
   ...missing(adrCanaries, adrsCaught()),
   ...missing(migrationCanaries, migrationsCaught()),
+  ...missing(cliReferenceCanaries, cliReferenceCaught()),
 ];
 const overreached = lintPasses.filter((canary) => caughtByLint.has(key(canary.code, canary.file)));
 for (const canary of escaped) {
