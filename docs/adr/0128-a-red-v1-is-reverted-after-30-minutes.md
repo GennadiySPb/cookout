@@ -4,7 +4,7 @@
 
 ## Context
 
-Since [ADR 0127](0127-a-worker-lands-its-own-pull-request-after-its-pull-request-check-is-green.md), a worker lands its own pull request once its pull request's Check is green. A red v1 still happens: from a flake (#760), or from two pull requests that pass alone and break together. Release ships only a green v1 commit ([ADR 0114](0114-release-is-the-gate-on-the-newest-green-v1-commit.md)), so a red v1 that nobody fixes stops every release behind it.
+Since [ADR 0127](0127-a-worker-lands-its-own-pull-request-after-its-pull-request-check-is-green.md), a worker lands its own pull request once its pull request's Check is green. A red v1 still happens: from a flake (#760), or from two pull requests that pass alone and break together. Release ships only a green v1 commit (ADR 0114), so a red v1 that nobody fixes stops every release behind it.
 
 ## Decision
 
@@ -21,4 +21,4 @@ Since [ADR 0127](0127-a-worker-lands-its-own-pull-request-after-its-pull-request
 - Release reads only Check push runs, so the `workflow_dispatch` Check run on a revert doesn't make Release ship it; the next push to v1 does.
 - The workflow needs `contents: write` (v1 isn't protected), `actions: write`, `issues: write` and `pull-requests: write` on its own token, and no secret.
 
-Superseded in part on 2026-11-26 by [ADR 0129](0129-release-counts-a-dispatched-check-on-v1-s-head.md): a green Check run on v1's head started by `workflow_dispatch` now releases it.
+Superseded in part on 2026-11-26 by ADR 0129: a green Check run on v1's head started by `workflow_dispatch` now releases it.
