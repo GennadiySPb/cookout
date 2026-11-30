@@ -1,5 +1,7 @@
 import { URL_LIST, listedUrls, urlFailures, urlPages, urlsIn } from "./lib/docs-urls.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { cliReferenceGaps } from "./lib/cli-reference.ts";
+import { cookoutSyntax } from "../app/modules/cli/server.ts";
 import { join } from "node:path";
 import { linkFailures } from "./lib/docs-links.ts";
 
@@ -42,6 +44,8 @@ function codeFailures(doc: string): readonly (string | undefined)[] {
   return [...readFileSync(doc, "utf8").matchAll(/`([^`\s]+)`/gu)].map((match) => codeFailure(doc, match[1] ?? ""));
 }
 
+const CLI_REFERENCE = "docs/reference/cli.md";
+
 const failures = [
   ...docs.flatMap((doc) => linkFailures({ doc, terms })),
   ...docs.flatMap(codeFailures).filter((failure) => failure !== undefined),
@@ -49,6 +53,7 @@ const failures = [
     current: urlsIn(urlPages()),
     listed: listedUrls(readFileSync(URL_LIST, "utf8")),
   }),
+  ...cliReferenceGaps({ file: CLI_REFERENCE, markdown: readFileSync(CLI_REFERENCE, "utf8"), root: cookoutSyntax }),
 ];
 for (const failure of failures) {
   console.error(failure);
