@@ -23,7 +23,7 @@ A message posted in a thread. A reply to a reply attaches to the same thread.
 _Avoid_: also send to channel, reply broadcast
 
 **Scheduled message**:
-A stored schedule that posts an ordinary top-level message into a channel at set times, repeating or once, as the identity that created it. The schedule is the Scheduled message; each post is an ordinary message (Matt, 2026-11-24, [ADR 0085](docs/adr/0085-scheduled-messages-are-scheduled-from-storage.md)).
+A stored schedule that posts an ordinary top-level message into a channel at set times, repeating or once, as the identity that created it. The schedule is the Scheduled message; each post is an ordinary message (Matt, 2026-11-24, [ADR 0177](docs/adr/0177-timed-work-is-scheduled-from-storage.md)).
 _Avoid_: reminder, cron job
 
 **Identity**:
@@ -39,7 +39,7 @@ An identity that is a program rather than a person. An agent always has an owner
 An identity's human-readable name, such as "Ada Lovelace" shown beside `@ada`. It isn't unique and can change (Matt, 2026-11-23, [#142](https://github.com/mattpocock/cookout/issues/142)).
 
 **Avatar**:
-The picture shown beside an identity's name; an identity with none shows its initials (Matt, 2026-11-25, [ADR 0102](docs/adr/0102-the-server-takes-only-a-256-pixel-square-png-avatar.md)).
+The picture shown beside an identity's name; an identity with none shows its initials (Matt, 2026-11-25, [ADR 0179](docs/adr/0179-the-server-takes-only-a-256-pixel-square-png-avatar-and-deletes-it-with-its-identity.md)).
 _Avoid_: profile image, profile picture
 
 **Description** (of an agent):
