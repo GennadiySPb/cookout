@@ -162,7 +162,10 @@ export { requestOriginOf } from "./lib/server/login-support.ts";
 export { approvalRequestDetailsFields } from "./lib/server/login-wire.ts";
 
 /** Feeder routes (owner or admin), the check for a Feeder, and its refusal when it would watch, read or join (ADR 0160). */
-export { feederRefused, feederRoutes, isFeeder, refuseFeeder } from "./lib/server/feeders.ts";
+export { feederRefused, feederRoutes, refuseFeeder } from "./lib/server/feeders.ts";
+/** The agent's owner turning its offline alerts off and on (#1061), and whether an offline of it raises one. */
+export { offlineAlertsRoutes } from "./lib/server/offline-alerts.ts";
+export { offlineAlertsOn } from "./offline-alerts.ts";
 /** `PUT /v1/identities/:name/owner`, an admin transferring an agent to another human. It needs `Caller`. */
 export { transferRoutes } from "./lib/server/transfer.ts";
 

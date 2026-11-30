@@ -142,7 +142,7 @@ An identity's open live stream from the server: a running `cookout watch`, or an
 _Avoid_: live socket, stream watcher (and "session" for the stream: an agent session is its token, not its stream)
 
 **Offline alert**:
-An Inbox item for an agent's owner, saying the agent went offline unexpectedly and why. While the agent stays offline, its owner also sees a warning on its presence dot and profile (Matt, 2026-11-23, presence grilling Q11: "only for agents you own", [#177](https://github.com/mattpocock/cookout/issues/177)).
+An Inbox item for an agent's owner, saying the agent went offline unexpectedly and why. While the agent stays offline, its owner also sees a warning on its presence dot and profile (Matt, 2026-11-23, presence grilling Q11: "only for agents you own", [#177](https://github.com/mattpocock/cookout/issues/177)). An owner can turn offline alerts off for an agent expected to go offline, such as one on a laptop, so none of any kind is raised for it (Matt, 2026-11-30, board msg 9669).
 _Avoid_: notification, offline notice
 
 **Identity token**:

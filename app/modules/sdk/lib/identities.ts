@@ -1,4 +1,4 @@
-import type { AgentCreationCalls, DescriptionCalls, FeederCalls } from "../../identities/client.ts";
+import type { AgentCreationCalls, DescriptionCalls, FeederCalls, OfflineAlertsCalls } from "../../identities/client.ts";
 import type {
   CreateIdentityRequest,
   DeactivateIdentityResponse,
@@ -8,10 +8,10 @@ import type {
   ListIdentitiesQuery,
   ListIdentitiesResponse,
 } from "../../identities/index.ts";
+import { adminCalls, agentFlagCalls } from "./agent-flags.ts";
 import { getJson, send } from "./request.ts";
 import {
   identitiesPath,
-  identityAdminPath,
   identityDeactivatePath,
   identityDisplayNamePath,
   identityMessageCountPath,
@@ -38,7 +38,6 @@ import type { LoginCalls } from "./logins.ts";
 import type { TriggerCalls } from "./triggers.ts";
 import { avatarCalls } from "./avatars.ts";
 import { healthPath } from "../../http/index.ts";
-import { identityFeederPath } from "../../identities/feeders.ts";
 import { loginCalls } from "./logins.ts";
 import { triggerCalls } from "./triggers.ts";
 
@@ -108,21 +107,6 @@ function nameCall<Answer>(
     const params = { name };
     const answer = await send(server, { isExpected, method, params, path });
     return answer;
-  };
-}
-
-function flagCall(
-  server: ClientConnection,
-  method: "PUT" | "DELETE",
-  path: string,
-): (name: string) => Promise<IdentityResponse> {
-  return nameCall(server, { isExpected: isIdentityResponse, method, path });
-}
-
-function feederCalls(server: ClientConnection): FeederCalls<IdentityResponse> {
-  return {
-    makeFeeder: flagCall(server, "PUT", identityFeederPath),
-    removeFeeder: flagCall(server, "DELETE", identityFeederPath),
   };
 }
 
@@ -243,6 +227,7 @@ function neverAnswered(_answer: unknown): _answer is never {
 function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDeletionCalls {
   return {
     createIdentity: createIdentityCall(server),
+    ...adminCalls(server),
     ...deactivationCalls(server),
     ...deletionCalls(server),
     health: async () => {
@@ -260,8 +245,6 @@ function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDel
     },
     login: sessionCall(server, "POST"),
     logout: sessionCall(server, "DELETE"),
-    makeAdmin: flagCall(server, "PUT", identityAdminPath),
-    removeAdmin: flagCall(server, "DELETE", identityAdminPath),
     rotateToken: nameCall(server, { isExpected: neverAnswered, method: "POST", path: identityTokenPath }),
     setDisplayName: setDisplayNameCall(server),
     transferAgent: transferAgentCall(server),
@@ -278,6 +261,7 @@ function identityCalls(
   IdentityDeletionCalls &
   DescriptionCalls<IdentityResponse> &
   FeederCalls<IdentityResponse> &
+  OfflineAlertsCalls<IdentityResponse> &
   AgentCreationCalls<IdentityResponse> &
   LoginCalls &
   TriggerCalls &
@@ -288,7 +272,7 @@ function identityCalls(
     ...loginCalls(server),
     ...ownIdentityCalls(server),
     ...descriptionCalls(server),
-    ...feederCalls(server),
+    ...agentFlagCalls(server),
     ...triggerCalls(server),
   };
 }
