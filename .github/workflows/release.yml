@@ -1,15 +1,15 @@
 name: Release
 
-# Release is the gate (#636, docs/adr/0114-release-is-the-gate-on-the-newest-green-v1-commit.md). Its
+# Release is the gate (#636, docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md). Its
 # first job picks the newest v1 commit whose Check push run is green (on v1's head, a newest Check
-# run started by workflow_dispatch counts too, docs/adr/0129), reusing that run's static checks and
+# run started by workflow_dispatch counts too, docs/adr/0172), reusing that run's static checks and
 # unit tests. On that commit it runs every browser test (6 shards, moved from Check),
 # pack smoke, the published client and the e2e suite on the Docker image. Only when all of them
 # pass does it fast-forward main to that commit, call Deploy, and run changesets: it opens or
 # updates the Version Packages pull request against v1 for any pending changesets, and whenever the
 # chosen commit's version isn't on npm yet, even with changesets pending, publishes @ai-hero/cookout
 # to npm by trusted publishing (OIDC), with provenance and no npm token
-# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0151). A failing gate job publishes nothing,
+# (docs/adr/0050-the-cli-is-published-to-npm.md, docs/adr/0172). A failing gate job publishes nothing,
 # deploys nothing, and the verdict job names it in the run summary. `dry-run` runs the choice and
 # the gate, then only prints what it would publish and deploy.
 #
@@ -17,7 +17,7 @@ name: Release
 # ahead (scripts/lib/release-go.ts): only when the chosen commit isn't at or behind the newest
 # deploy/* tag, something user-facing changed since that tag, and no Release run started its gate
 # in the last 30 minutes. When nothing user-facing changed and main lacks the commit, it only moves
-# main to it: no gate, no deploy, no changesets (docs/adr/0123). When a gate run is the only reason, it waits until that run is 30 minutes
+# main to it: no gate, no deploy, no changesets (docs/adr/0172). When a gate run is the only reason, it waits until that run is 30 minutes
 # old, fetches v1 and decides again (#744). There is no schedule: GitHub registers a schedule only
 # from a push that isn't the workflow's token, and only Release's own token moves main, so a cron
 # here never fired. Otherwise it prints one line saying why, every other job is skipped, and the
@@ -246,7 +246,7 @@ jobs:
   # if main had commits the chosen one lacks. It also runs, with the gate skipped and no deploy or
   # changesets after it, when the chosen commit changed nothing user-facing since the newest deploy/*
   # tag: an automatic run starts from main's workflow files, so main keeps up with v1's (#753,
-  # docs/adr/0123-release-moves-main-for-a-commit-with-nothing-user-facing.md).
+  # docs/adr/0172-release-is-the-gate-on-the-newest-green-v1-commit-and-publishes-any-version-npm-lacks.md).
   promote:
     name: move main
     needs: [choose, gate]
@@ -322,7 +322,7 @@ jobs:
         run: npm install -g npm@^11.5.1
       # Keyed on the chosen commit's version not being on npm, not on there being no pending
       # changesets: a changeset that lands between a Version Packages merge and the run that would
-      # publish it no longer puts the publish off (#936, docs/adr/0151). It runs before the action,
+      # publish it no longer puts the publish off (#936, docs/adr/0172). It runs before the action,
       # which leaves the tree on changeset-release/v1 with the next version. `changeset publish`
       # also publishes only a version npm doesn't have yet. This step is the only publisher:
       # passing `publish:` to the action as well would publish twice.

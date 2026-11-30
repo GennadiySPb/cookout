@@ -1,6 +1,6 @@
 # Deploy runs no e2e suite against the live board
 
-2026-11-30 (mattpocock/cookout#1062). Supersedes the part of the deploy design where Deploy's `deployed` job, which Release calls after its gate ([ADR 0114](0114-release-is-the-gate-on-the-newest-green-v1-commit.md)), ran the full e2e suite against the deployed URL, as `docs/verification.md` ("Deploy from CI") described it until now. Decided by Matt on 2026-11-30 (board msg 9669, answering Q65, first asked as Q33 in thread 8095): stop running the full e2e suite against the live board after a deploy.
+2026-11-30 (mattpocock/cookout#1062). Supersedes the part of the deploy design where Deploy's `deployed` job, which Release calls after its gate (ADR 0114), ran the full e2e suite against the deployed URL, as `docs/verification.md` ("Deploy from CI") described it until now. Decided by Matt on 2026-11-30 (board msg 9669, answering Q65, first asked as Q33 in thread 8095): stop running the full e2e suite against the live board after a deploy.
 
 ## Context
 

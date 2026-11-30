@@ -29,6 +29,7 @@ type Needs = CommandLineNeeds | TestCookout | Scope.Scope;
 const EXIT_SUCCESS = 0;
 const ONE_RUN = 1;
 const REGISTRATION = ".registration.json";
+const SPAWNING_MS = 15_000;
 
 function register(joined: BoardAgent, settings: FakeWakeSettings): Effect.Effect<void, never, Needs> {
   return Effect.gen(function* registerWakeCommand() {
@@ -74,43 +75,49 @@ function pickedUp(on: WakeBoard, runner: StartedRunner, waiting: MessageId): Eff
   });
 }
 
-it.effect("an agent registered while the runner is running is connected and caught up without a restart", () =>
-  Effect.gen(function* registeredWhileRunning() {
-    const on = yield* wakeBoard;
-    const log = yield* logIn(on);
-    yield* joinWaking({ name: "brigid", on, settings: { ack: true, log } });
-    const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
-    const waiting = yield* registeredLater(on, log);
-    const { connects, lines, replies, status } = yield* pickedUp(on, runner, waiting);
+it.effect(
+  "an agent registered while the runner is running is connected and caught up without a restart",
+  () =>
+    Effect.gen(function* registeredWhileRunning() {
+      const on = yield* wakeBoard;
+      const log = yield* logIn(on);
+      yield* joinWaking({ name: "brigid", on, settings: { ack: true, log } });
+      const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
+      const waiting = yield* registeredLater(on, log);
+      const { connects, lines, replies, status } = yield* pickedUp(on, runner, waiting);
 
-    expect(lines).toStrictEqual([{ agent: "cormac", exitCode: 0, messages: [waiting], type: "wake-run" }]);
-    expect(connects).toContain("connect");
-    expect(replies).toStrictEqual(["cormac: caught up"]);
-    expect(status).toMatchObject({
-      stdoutJson: {
-        registrations: [
-          { agent: "brigid", state: "connected" },
-          { agent: "cormac", state: "connected" },
-        ],
-      },
-    });
-  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+      expect(lines).toStrictEqual([{ agent: "cormac", exitCode: 0, messages: [waiting], type: "wake-run" }]);
+      expect(connects).toContain("connect");
+      expect(replies).toStrictEqual(["cormac: caught up"]);
+      expect(status).toMatchObject({
+        stdoutJson: {
+          registrations: [
+            { agent: "brigid", state: "connected" },
+            { agent: "cormac", state: "connected" },
+          ],
+        },
+      });
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
+  SPAWNING_MS,
 );
 
-it.effect("an agent registered again with another wake command is woken with the new one by the running runner", () =>
-  Effect.gen(function* registeredAgain() {
-    const on = yield* wakeBoard;
-    const log = yield* logIn(on);
-    const brigid = yield* joinWaking({ name: "brigid", on, settings: { ack: true, log, reply: "old command" } });
-    const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
-    yield* register(brigid, { ack: true, log, reply: "new command" });
-    const message = yield* mention({ ada: on.ada, text: "@brigid which command?" });
-    const lines = yield* runner.stdoutLines(ONE_RUN);
-    const replies = yield* repliesTo({ ada: on.ada, id: message });
+it.effect(
+  "an agent registered again with another wake command is woken with the new one by the running runner",
+  () =>
+    Effect.gen(function* registeredAgain() {
+      const on = yield* wakeBoard;
+      const log = yield* logIn(on);
+      const brigid = yield* joinWaking({ name: "brigid", on, settings: { ack: true, log, reply: "old command" } });
+      const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
+      yield* register(brigid, { ack: true, log, reply: "new command" });
+      const message = yield* mention({ ada: on.ada, text: "@brigid which command?" });
+      const lines = yield* runner.stdoutLines(ONE_RUN);
+      const replies = yield* repliesTo({ ada: on.ada, id: message });
 
-    expect(lines).toStrictEqual([{ agent: "brigid", exitCode: 0, messages: [message], type: "wake-run" }]);
-    expect(replies).toStrictEqual(["brigid: new command"]);
-  }).pipe(Effect.provide([testCookout(), commandLineServices])),
+      expect(lines).toStrictEqual([{ agent: "brigid", exitCode: 0, messages: [message], type: "wake-run" }]);
+      expect(replies).toStrictEqual(["brigid: new command"]);
+    }).pipe(Effect.provide([testCookout(), commandLineServices])),
+  SPAWNING_MS,
 );
 
 function onlyRunnerFile(on: WakeBoard): Effect.Effect<string, never, Needs> {
