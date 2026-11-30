@@ -1,5 +1,13 @@
 # @ai-hero/cookout
 
+## 0.13.5
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - docs/reference/settings.md: move Settings out of the README, two-way hygiene check (#1086) (#1088)
+  - docs(glossary): add Board, Message, Trigger URL and Setup link (#1087)
+
 ## 0.13.4
 
 ### Patch Changes
