@@ -8,10 +8,10 @@ import type {
   ListIdentitiesQuery,
   ListIdentitiesResponse,
 } from "../../identities/index.ts";
-import { adminCalls, agentFlagCalls } from "./agent-flags.ts";
 import { getJson, send } from "./request.ts";
 import {
   identitiesPath,
+  identityAdminPath,
   identityDeactivatePath,
   identityDisplayNamePath,
   identityMessageCountPath,
@@ -36,6 +36,7 @@ import type { IdentityAvatarCalls } from "./avatars.ts";
 import type { IdentityDeletionCalls } from "./call-groups.ts";
 import type { LoginCalls } from "./logins.ts";
 import type { TriggerCalls } from "./triggers.ts";
+import { agentFlagCalls } from "./agent-flags.ts";
 import { avatarCalls } from "./avatars.ts";
 import { healthPath } from "../../http/index.ts";
 import { loginCalls } from "./logins.ts";
@@ -108,6 +109,14 @@ function nameCall<Answer>(
     const answer = await send(server, { isExpected, method, params, path });
     return answer;
   };
+}
+
+function flagCall(
+  server: ClientConnection,
+  method: "PUT" | "DELETE",
+  path: string,
+): (name: string) => Promise<IdentityResponse> {
+  return nameCall(server, { isExpected: isIdentityResponse, method, path });
 }
 
 function setDisplayNameCall(server: ClientConnection): IdentityCalls["setDisplayName"] {
@@ -227,7 +236,6 @@ function neverAnswered(_answer: unknown): _answer is never {
 function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDeletionCalls {
   return {
     createIdentity: createIdentityCall(server),
-    ...adminCalls(server),
     ...deactivationCalls(server),
     ...deletionCalls(server),
     health: async () => {
@@ -245,6 +253,8 @@ function ownIdentityCalls(server: ClientConnection): IdentityCalls & IdentityDel
     },
     login: sessionCall(server, "POST"),
     logout: sessionCall(server, "DELETE"),
+    makeAdmin: flagCall(server, "PUT", identityAdminPath),
+    removeAdmin: flagCall(server, "DELETE", identityAdminPath),
     rotateToken: nameCall(server, { isExpected: neverAnswered, method: "POST", path: identityTokenPath }),
     setDisplayName: setDisplayNameCall(server),
     transferAgent: transferAgentCall(server),

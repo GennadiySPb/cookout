@@ -111,22 +111,22 @@ function wasBack({ publish, storage }: On, agent: IdentityName, markBack: MarkBa
   }).pipe(Effect.ignore);
 }
 
-function clearedOff(on: On, agent: IdentityName): Effect.Effect<void> {
+function clearedFor(on: On, agent: IdentityName, owner: IdentityName): Effect.Effect<void, StorageUnavailable> {
   return Effect.gen(function* clearWhenTurnedOff() {
-    const owner = yield* ownerOfAgent(on.storage, agent);
-    if (Option.isNone(owner)) {
-      return;
-    }
     const at = yield* now;
     const offline = yield* on.storage.markBackOnline(agent, at);
     const unreachable = yield* on.storage.markTriggerAlertsCleared(agent, at);
-    const read = yield* Effect.forEach(
-      [...offline, ...unreachable],
-      ({ id }) => on.storage.markAlertRead(owner.value, id),
-      { concurrency: 1 },
-    );
-    yield* on.publish(owner.value)(Arr.filter(Arr.filter(read, Predicate.isNotNull), isOfflineAlert));
-  }).pipe(Effect.ignore);
+    const read = yield* Effect.forEach([...offline, ...unreachable], ({ id }) => on.storage.markAlertRead(owner, id), {
+      concurrency: 1,
+    });
+    yield* on.publish(owner)(Arr.filter(Arr.filter(read, Predicate.isNotNull), isOfflineAlert));
+  });
+}
+
+function clearedOff(on: On, agent: IdentityName): Effect.Effect<void> {
+  return Effect.flatMap(ownerOfAgent(on.storage, agent), (owner) =>
+    Effect.forEach(Option.toArray(owner), (named) => clearedFor(on, agent, named), ONE_AT_A_TIME),
+  ).pipe(Effect.ignore);
 }
 
 function markedRead({ publish, shows, storage }: On, caller: Identity, asked: string): Fails<InboxAlert> {
