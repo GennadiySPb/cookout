@@ -68,6 +68,7 @@ The service's **Logs** tab has the first boot's setup link, a JSON line `{"expir
 
 ## Settings
 
+<<<<<<< HEAD
 Every setting is an environment variable; [.env.example](.env.example) lists them all. An empty value counts as unset.
 
 The server, `cookout serve`:
@@ -126,6 +127,9 @@ Every other verb of the CLI, and the SDK's defaults:
 - `HTTPS_PROXY` (no default): The proxy the CLI sends `https://` requests through, such as `http://proxy:3128`; `https_proxy` is read first. Unset, it falls back to `HTTP_PROXY`.
 - `HTTP_PROXY` (no default): The proxy the CLI sends `http://` requests through; `http_proxy` is read first.
 - `NO_PROXY` (no default): Hosts the CLI reaches directly, past the proxy, as a comma-separated list such as `localhost,.internal`; `no_proxy` is read first.
+  =======
+  Every setting is an environment variable. [docs/reference/settings.md](docs/reference/settings.md) gives each one's default, the values it accepts and what it changes.
+> > > > > > > origin/v1
 
 ## Develop
 
