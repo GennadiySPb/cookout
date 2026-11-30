@@ -1,5 +1,8 @@
+import { exampleFailures, examplesIn } from "./docs-examples.ts";
 import { listedUrls, urlFailures, urlsIn } from "./docs-urls.ts";
+import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
 import { cliReferenceGaps } from "./cli-reference.ts";
+import { cookoutClientCalls } from "./sdk-calls.ts";
 import { cookoutSyntax } from "../../app/modules/cli/server.ts";
 import { linkFailures } from "./docs-links.ts";
 import { readFileSync } from "node:fs";
@@ -16,6 +19,12 @@ const CLI_REFERENCE = `${ROOT}/cli.md`;
 const NO_ENTRY = "no entry for `cookout ack`";
 const NO_COMMAND = "entry `cookout frobnicate` names no cookout command";
 const README = `${ROOT}/README.md`;
+const SDK_REFERENCE = `${ROOT}/sdk.md`;
+const SDK_NO_ENTRY = "no entry for the export `refusalOf`";
+const SDK_NO_EXPORT = "entry `frobnicate` names no export of @ai-hero/cookout/sdk";
+const SDK_NO_CALL = "entry `postMessage` names no call of CookoutClient";
+const EXAMPLES = `${ROOT}/examples.md`;
+const EXAMPLE_ERROR = "TS2339";
 const URLS = `${ROOT}/urls.txt`;
 
 function cliReferenceCanaries(): readonly DocsCanary[] {
@@ -30,6 +39,33 @@ function cliReferenceCanaries(): readonly DocsCanary[] {
     file: CLI_REFERENCE,
     planted: true,
   }));
+}
+
+function sdkReferenceCanaries(): readonly DocsCanary[] {
+  const gaps = sdkReferenceGaps({
+    calls: cookoutClientCalls(),
+    exports: sdkExports(readFileSync("api/sdk.api.md", "utf8")),
+    file: SDK_REFERENCE,
+    markdown: readFileSync(SDK_REFERENCE, "utf8"),
+  });
+  return [SDK_NO_ENTRY, SDK_NO_EXPORT, SDK_NO_CALL].map((code) => ({
+    caught: gaps.includes(`${SDK_REFERENCE}: ${code}`),
+    code,
+    file: SDK_REFERENCE,
+    planted: true,
+  }));
+}
+
+function exampleCanaries(): readonly DocsCanary[] {
+  const failures = exampleFailures(examplesIn({ doc: EXAMPLES, markdown: readFileSync(EXAMPLES, "utf8") }));
+  return [
+    {
+      caught: failures.some((failure) => failure.startsWith(`${EXAMPLES}:8: ${EXAMPLE_ERROR}: `)),
+      code: EXAMPLE_ERROR,
+      file: EXAMPLES,
+      planted: true,
+    },
+  ];
 }
 
 function linkCanaries(): readonly DocsCanary[] {
@@ -64,7 +100,13 @@ function urlCanaries(): readonly DocsCanary[] {
 }
 
 function docsCanaries(): readonly DocsCanary[] {
-  return [...cliReferenceCanaries(), ...linkCanaries(), ...urlCanaries()];
+  return [
+    ...cliReferenceCanaries(),
+    ...sdkReferenceCanaries(),
+    ...exampleCanaries(),
+    ...linkCanaries(),
+    ...urlCanaries(),
+  ];
 }
 
 export { docsCanaries };
