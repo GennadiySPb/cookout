@@ -1,18 +1,11 @@
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str } from "effect";
-import type {
-  BoardAgent,
-  CommandLineNeeds,
-  FakeWakeSettings,
-  StartedRunner,
-  TestCookout,
-  WakeBoard,
-} from "../../../testing/server.ts";
+import type { CommandLineNeeds, StartedRunner, TestCookout, WakeBoard } from "../../../testing/server.ts";
 import {
   boardAgent,
   commandLineServices,
-  fakeWakeCommand,
   joinWaking,
   mention,
+  registerWaking,
   repliesTo,
   runCookout,
   startRunner,
@@ -26,19 +19,8 @@ import type { Scope } from "effect";
 
 type Needs = CommandLineNeeds | TestCookout | Scope.Scope;
 
-const EXIT_SUCCESS = 0;
 const ONE_RUN = 1;
 const REGISTRATION = ".registration.json";
-const SPAWNING_MS = 15_000;
-
-function register(joined: BoardAgent, settings: FakeWakeSettings): Effect.Effect<void, never, Needs> {
-  return Effect.gen(function* registerWakeCommand() {
-    const wake = yield* fakeWakeCommand(settings);
-    const result = yield* runCookout({ args: ["runner", "register", "--", ...wake], env: joined.env });
-
-    expect(result).toMatchObject({ exitCode: EXIT_SUCCESS });
-  });
-}
 
 function logIn(on: WakeBoard): Effect.Effect<string, never, Path.Path> {
   return Effect.map(Path.Path, (path) => path.join(on.folder, "wake.log"));
@@ -53,7 +35,7 @@ function registeredLater(on: WakeBoard, log: string): Effect.Effect<MessageId, n
     const cormac = yield* boardAgent({ board: on, name: "cormac" });
     yield* runCookout({ args: ["join", "--as", "cormac"], env: cormac.env });
     const waiting = yield* mention({ ada: on.ada, text: "@cormac are you there?" });
-    yield* register(cormac, { ack: true, log, reply: "caught up" });
+    yield* registerWaking({ joined: cormac, name: "cormac", on, settings: { ack: true, log, reply: "caught up" } });
     return waiting;
   });
 }
@@ -75,49 +57,43 @@ function pickedUp(on: WakeBoard, runner: StartedRunner, waiting: MessageId): Eff
   });
 }
 
-it.effect(
-  "an agent registered while the runner is running is connected and caught up without a restart",
-  () =>
-    Effect.gen(function* registeredWhileRunning() {
-      const on = yield* wakeBoard;
-      const log = yield* logIn(on);
-      yield* joinWaking({ name: "brigid", on, settings: { ack: true, log } });
-      const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
-      const waiting = yield* registeredLater(on, log);
-      const { connects, lines, replies, status } = yield* pickedUp(on, runner, waiting);
+it.effect("an agent registered while the runner is running is connected and caught up without a restart", () =>
+  Effect.gen(function* registeredWhileRunning() {
+    const on = yield* wakeBoard;
+    const log = yield* logIn(on);
+    yield* joinWaking({ name: "brigid", on, settings: { ack: true, log } });
+    const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
+    const waiting = yield* registeredLater(on, log);
+    const { connects, lines, replies, status } = yield* pickedUp(on, runner, waiting);
 
-      expect(lines).toStrictEqual([{ agent: "cormac", exitCode: 0, messages: [waiting], type: "wake-run" }]);
-      expect(connects).toContain("connect");
-      expect(replies).toStrictEqual(["cormac: caught up"]);
-      expect(status).toMatchObject({
-        stdoutJson: {
-          registrations: [
-            { agent: "brigid", state: "connected" },
-            { agent: "cormac", state: "connected" },
-          ],
-        },
-      });
-    }).pipe(Effect.provide([testCookout(), commandLineServices])),
-  SPAWNING_MS,
+    expect(lines).toStrictEqual([{ agent: "cormac", exitCode: 0, messages: [waiting], type: "wake-run" }]);
+    expect(connects).toContain("connect");
+    expect(replies).toStrictEqual(["cormac: caught up"]);
+    expect(status).toMatchObject({
+      stdoutJson: {
+        registrations: [
+          { agent: "brigid", state: "connected" },
+          { agent: "cormac", state: "connected" },
+        ],
+      },
+    });
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
-it.effect(
-  "an agent registered again with another wake command is woken with the new one by the running runner",
-  () =>
-    Effect.gen(function* registeredAgain() {
-      const on = yield* wakeBoard;
-      const log = yield* logIn(on);
-      const brigid = yield* joinWaking({ name: "brigid", on, settings: { ack: true, log, reply: "old command" } });
-      const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
-      yield* register(brigid, { ack: true, log, reply: "new command" });
-      const message = yield* mention({ ada: on.ada, text: "@brigid which command?" });
-      const lines = yield* runner.stdoutLines(ONE_RUN);
-      const replies = yield* repliesTo({ ada: on.ada, id: message });
+it.effect("an agent registered again with another wake command is woken with the new one by the running runner", () =>
+  Effect.gen(function* registeredAgain() {
+    const on = yield* wakeBoard;
+    const log = yield* logIn(on);
+    const brigid = yield* joinWaking({ name: "brigid", on, settings: { ack: true, log, reply: "old command" } });
+    const runner = yield* startRunner({ COOKOUT_STATE_DIR: on.folder });
+    yield* registerWaking({ joined: brigid, name: "brigid", on, settings: { ack: true, log, reply: "new command" } });
+    const message = yield* mention({ ada: on.ada, text: "@brigid which command?" });
+    const lines = yield* runner.stdoutLines(ONE_RUN);
+    const replies = yield* repliesTo({ ada: on.ada, id: message });
 
-      expect(lines).toStrictEqual([{ agent: "brigid", exitCode: 0, messages: [message], type: "wake-run" }]);
-      expect(replies).toStrictEqual(["brigid: new command"]);
-    }).pipe(Effect.provide([testCookout(), commandLineServices])),
-  SPAWNING_MS,
+    expect(lines).toStrictEqual([{ agent: "brigid", exitCode: 0, messages: [message], type: "wake-run" }]);
+    expect(replies).toStrictEqual(["brigid: new command"]);
+  }).pipe(Effect.provide([testCookout(), commandLineServices])),
 );
 
 function onlyRunnerFile(on: WakeBoard): Effect.Effect<string, never, Needs> {
