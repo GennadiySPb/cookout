@@ -1,6 +1,6 @@
 # A worker lands its own pull request after its pull request's Check is green
 
-2026-11-25 (mattpocock/cookout#634, spec #631, "Landing"). Matt decided on the board on 2026-11-25 (msgs 5093 to 5101; the steps in msgs 5092 and 5094). Supersedes [ADR 0104](0104-v1-moves-only-by-fast-forward-from-a-green-merge-ticket-branch.md), and the parts of [ADR 0105](0105-check-runs-8-jobs-only-on-v1-and-merge-ticket-branches.md) that make the merge-ticket run the gate.
+2026-11-25 (mattpocock/cookout#634, spec #631, "Landing"). Matt decided on the board on 2026-11-25 (msgs 5093 to 5101; the steps in msgs 5092 and 5094). Supersedes ADR 0104, and the parts of ADR 0105 that make the merge-ticket run the gate.
 
 Amended before landing, on 2026-11-26 (board msgs 5914 and 5918): when Matt decided, no Check ran on a pull request. Since mattpocock/cookout#737, every pull request into v1 gets its own Check run, on its merge with v1, with the browser tests it reaches. The cookout agent proposed (msg 5914) that a worker waits for that run to be green before it merges, since a red run would otherwise go straight into v1. Matt, 2026-11-26 (msg 5918): "Sounds good".
 
