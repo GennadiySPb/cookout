@@ -42,7 +42,7 @@ curl -fsS "https://$APP.fly.dev/v1/health"
 fly ssh console --app "$APP" -C "cookout admin setup-link"
 ```
 
-The health check needs no `Host`: `/v1/health` is answered whatever the host, while every other route refuses a host that isn't the board's own with 421 `foreign_host`.
+The health check needs no `Host`: `/v1/health` is answered whatever the host, while every other route refuses a host that isn't the board's own with 421 [`foreign_host`](../reference/refusals.md#foreign_host).
 
 The last line prints `{"expiresAt", "setupLink"}` ([`cookout admin setup-link`](../reference/cli.md#cookout-admin-setup-link)). The first boot's own setup link is also in `fly logs --app "$APP" --no-tail`. Open the link, name yourself, and you are the admin, logged in to `https://<your-app-name>.fly.dev`.
 

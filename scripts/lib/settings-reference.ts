@@ -1,4 +1,19 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
 const SETTINGS_PAGE = "docs/reference/settings.md";
+
+const VARIABLE = /["'`](?<quoted>[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)["'`]|\benv\.(?<member>[A-Z][A-Z0-9_]*)/gu;
+
+function configReads(): ReadonlySet<string> {
+  const files = execFileSync("git", ["ls-files", "app/modules/config"], { encoding: "utf8" })
+    .split("\n")
+    .filter((file) => file !== "" && !file.includes("/tests/"));
+  const source = files.map((file) => readFileSync(file, "utf8")).join("\n");
+  return new Set(
+    Array.from(source.matchAll(VARIABLE), ([, quoted = "", member = ""]: readonly string[]) => `${quoted}${member}`),
+  );
+}
 
 const ENTRY = /^### `(?<name>[^`]+)`\s*$/gmu;
 const ONCE = 1;
@@ -38,4 +53,4 @@ function settingsReferenceFindings(settings: SettingsPage): readonly string[] {
   ];
 }
 
-export { SETTINGS_PAGE, settingsReferenceFindings };
+export { SETTINGS_PAGE, configReads, settingsReferenceFindings };

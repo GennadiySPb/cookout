@@ -59,4 +59,4 @@ function anchorsIn(markdown: string): ReadonlySet<string> {
   return new Set([...numbered(headingsIn(markdown).map((heading) => githubSlug(heading))), ...aliasesIn(markdown)]);
 }
 
-export { anchorsIn };
+export { anchorsIn, githubSlug, numbered };

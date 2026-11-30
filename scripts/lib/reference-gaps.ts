@@ -1,7 +1,10 @@
+import { SETTINGS_PAGE, configReads } from "./settings-reference.ts";
+import { cliReferenceGaps, cliVerbs } from "./cli-reference.ts";
 import { cookoutSyntax, routeNames } from "../../app/modules/cli/server.ts";
+import { learnLinkFailures, mentionFailures, targetsOf } from "./docs-cross-links.ts";
 import { refusalCodes, refusalsReferenceGaps } from "./refusals-reference.ts";
 import { sdkExports, sdkReferenceGaps } from "./sdk-reference.ts";
-import { cliReferenceGaps } from "./cli-reference.ts";
+import type { Kind } from "./docs-cross-links.ts";
 import { cookoutClientCalls } from "./sdk-calls.ts";
 import { httpApiReferenceGaps } from "./http-api-reference.ts";
 import { readFileSync } from "node:fs";
@@ -38,4 +41,32 @@ function referenceGaps(): readonly string[] {
   ];
 }
 
-export { cliGaps, httpApiGaps, referenceGaps };
+function kind(file: string, names: readonly string[], mentioned = true): Kind {
+  return { mentioned, names, reference: { file, markdown: readFileSync(file, "utf8") } };
+}
+
+function referenceKinds(): readonly Kind[] {
+  const { cli, sdk, server } = refusalCodes;
+  return [
+    kind(CLI_REFERENCE, cliVerbs(cookoutSyntax)),
+    kind(
+      HTTP_API_REFERENCE,
+      routeNames.map((route) => `${route.method} ${route.path}`),
+    ),
+    kind(SETTINGS_PAGE, [...configReads()]),
+    kind(REFUSALS_REFERENCE, [...server, ...cli, ...sdk]),
+    kind(SDK_REFERENCE, sdkExports(readFileSync(SDK_REPORT, "utf8"))),
+    kind(SDK_REFERENCE, cookoutClientCalls(), false),
+  ];
+}
+
+function crossLinkFailures(docs: readonly string[]): readonly string[] {
+  const kinds = referenceKinds();
+  const targets = targetsOf(kinds);
+  return [
+    ...docs.flatMap((file) => mentionFailures({ file, markdown: readFileSync(file, "utf8"), targets })),
+    ...kinds.flatMap((reference) => learnLinkFailures(reference)),
+  ];
+}
+
+export { cliGaps, crossLinkFailures, httpApiGaps, referenceGaps, referenceKinds };

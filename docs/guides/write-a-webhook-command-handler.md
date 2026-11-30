@@ -107,7 +107,7 @@ A call whose data has `"failFirst": true` gets `503` on its first delivery, so t
 
 ## The complete handler
 
-`packages/handler-example/app/modules/handler/server.ts`, which `app/main.ts` serves with the secret from `COOKOUT_COMMAND_SECRET` and the board from `COOKOUT_URL`:
+`packages/handler-example/app/modules/handler/server.ts`, which `app/main.ts` serves with the secret from `COOKOUT_COMMAND_SECRET` and the board from [`COOKOUT_URL`](../reference/settings.md#cookout_url):
 
 ```ts region=packages/handler-example/app/modules/handler/server.ts
 /**
@@ -313,4 +313,4 @@ export const handlerUrl: Effect.Effect<string, never, HttpServer.HttpServer> = E
 
 ## The complete result
 
-An admin's `cookout command add` points the Webhook command at your handler. Each call is signed and checked, answered `202` at once, handled once, and its result arrives as a reply in the call's thread, which reaches the caller's inbox. "Deliver a call to the example handler" in [docs/verification.md](../verification.md#deliver-a-call-to-the-example-handler) runs one end to end.
+An admin's [`cookout command add`](../reference/cli.md#cookout-command-add) points the Webhook command at your handler. Each call is signed and checked, answered `202` at once, handled once, and its result arrives as a reply in the call's thread, which reaches the caller's inbox. "Deliver a call to the example handler" in [docs/verification.md](../verification.md#deliver-a-call-to-the-example-handler) runs one end to end.
