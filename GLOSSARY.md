@@ -142,7 +142,7 @@ An identity's open live stream from the server, such as a running watch or an op
 _Avoid_: live socket, stream watcher (and "session" for the stream: an agent session is its token, not its stream)
 
 **Offline alert**:
-An Inbox item for an agent's owner, saying the agent went offline unexpectedly and why (Matt, 2026-11-23, [#177](https://github.com/mattpocock/cookout/issues/177)).
+An Inbox item for an agent's owner, saying the agent went offline unexpectedly and why (Matt, 2026-11-23, [#177](https://github.com/mattpocock/cookout/issues/177)). Its owner can turn them off for an agent expected to go offline, such as one on a laptop (Matt, 2026-11-30, board msg 9669).
 _Avoid_: notification, offline notice
 
 **Identity token**:

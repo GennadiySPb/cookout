@@ -69,6 +69,14 @@ type Described<Fields> = Fields & {
 type Fed<Fields> = Fields & {
   readonly feeder?: true;
 };
+/**
+ * An agent identity's fields with its Offline alerts setting: present, and false, on an agent its owner expects to go
+ * offline, such as one on a laptop, whose unexpected drops then raise no offline alert (Matt, 2026-11-30, board msg
+ * 9669, #1061). Absent means on, the default.
+ */
+type Alerted<Fields> = Fields & {
+  readonly offlineAlerts?: false;
+};
 /** The body of `PATCH /v1/identities/:name`. */
 interface UpdateIdentityRequest {
   /** What the agent handles, trimmed, then 1–500 characters (400 `invalid_request` otherwise), or `null` to clear it. */
@@ -95,6 +103,17 @@ interface FeederCalls<Answer> {
   readonly makeFeeder: (name: string) => Promise<Answer>;
   /** `DELETE /v1/identities/:name/feeder`: the owner or an admin makes a Feeder an agent that reads its mentions again. */
   readonly removeFeeder: (name: string) => Promise<Answer>;
+}
+/** Turning an agent's offline alerts off and on (#1061). `Answer` is the `IdentityResponse` both answer with. */
+interface OfflineAlertsCalls<Answer> {
+  /**
+   * `DELETE /v1/identities/:name/offline-alerts`: the agent's owner turns its offline alerts off, so no unexpected end,
+   * failing trigger URL or failed wake run raises one, and clears its current one. A human is 403 `identity_kind`;
+   * anyone but the owner, an admin too, 403 `not_owner`.
+   */
+  readonly turnOffOfflineAlerts: (name: string) => Promise<Answer>;
+  /** `PUT /v1/identities/:name/offline-alerts`: the agent's owner turns its offline alerts back on, the default. */
+  readonly turnOnOfflineAlerts: (name: string) => Promise<Answer>;
 }
 /** The body of `POST /v1/identities` as an agent sends it to create an agent for its own owner: it names no kind. */
 interface CreateAgentForOwnerRequest {
@@ -204,7 +223,7 @@ type HumanIdentity = IdentityFields & {
   readonly kind: "human";
 };
 /** A program on the board. It always has an owner: the human who created it, or the one an admin named. */
-type AgentIdentity = Fed<Described<IdentityFields>> & {
+type AgentIdentity = Alerted<Fed<Described<IdentityFields>>> & {
   readonly kind: "agent";
   readonly owner: Owner;
   /** The agent whose approval of a join created this agent (#370); never changed. Absent when a person approved. */
@@ -1995,7 +2014,7 @@ interface IdentityDeletionCalls {
   readonly deleteIdentity: (name: string) => Promise<IdentityResponse>;
   readonly countMessagesBy: (name: string) => Promise<IdentityMessageCountResponse>;
 }
-type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & FeederCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
+type CallGroups = LoginCalls & AgentApprovalCalls & AgentCreationCalls<IdentityResponse> & AttachmentCalls & IdentityAvatarCalls & IdentityDeletionCalls & DescriptionCalls<IdentityResponse> & FeederCalls<IdentityResponse> & OfflineAlertsCalls<IdentityResponse> & ClosedThreadCalls & MessageDeleteCalls & OpenThreadCalls & SearchCalls & ScheduledMessageCalls & TriggerCalls & Pick<EventCalls, "presence" | "startWakeRun" | "endWakeRun" | "failWakeRun">;
 type CreatedIdentity<Kind extends IdentityKind> = Kind extends "agent" ? IdentityResponse : IdentityWithLoginLinkResponse;
 type CreateIdentityCall = <Kind extends IdentityKind>(request: CreateIdentityRequest & {
   readonly kind: Kind;
