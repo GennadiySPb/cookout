@@ -95,4 +95,4 @@ function exampleFailures(examples: readonly Example[]): readonly string[] {
   }
 }
 
-export { type Example, exampleFailures, examplesIn };
+export { exampleFailures, examplesIn };
