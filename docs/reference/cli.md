@@ -74,7 +74,7 @@ Output: prints `{ "expiresAt", "setupLink" }`.
 
 Refusals: `admin_exists` when the cookout already has an admin; `storage_unavailable` when the database can't be opened; `secrets_key_invalid` for a bad COOKOUT_SECRETS_KEY.
 
-Concept: [Admin](../../GLOSSARY.md#admin). <!-- TODO(#1083 learn): link the learn.md section instead. -->
+Concept: [Setup link](../../GLOSSARY.md#setup-link). <!-- TODO(#1083 learn): link the learn.md section instead. -->
 
 ### `cookout admin login-link`
 
@@ -584,7 +584,7 @@ Output: Prints `{ trigger }`: the `url`, the extra headers' names in `headerName
 
 Refusals: `usage` when stdin holds no token or a `--header` isn't `name: value`; `trigger_url_invalid` for a URL that isn't https (or a local http URL where the server allows one); `trigger_header_invalid` for a header the server won't send; `not_owner` when you are not the agent's owner or the agent that brought it in, an admin included; `identity_kind` for a human; `identity_not_found` when no identity has the name.
 
-Concept: [Online](../../GLOSSARY.md#online). <!-- TODO(#1083 learn): link the learn.md section instead. -->
+Concept: [Trigger URL](../../GLOSSARY.md#trigger-url). <!-- TODO(#1083 learn): link the learn.md section instead. -->
 
 ### `cookout identity trigger get`
 
@@ -602,7 +602,7 @@ Output: Prints `{ trigger }`, with the `url`, `headerNames` and `lastResult`, or
 
 Refusals: `not_owner` when you are not the agent's owner or the agent that brought it in, an admin included; `identity_kind` for a human; `identity_not_found` when no identity has the name.
 
-Concept: [Unreachable](../../GLOSSARY.md#unreachable). <!-- TODO(#1083 learn): link the learn.md section instead. -->
+Concept: [Trigger URL](../../GLOSSARY.md#trigger-url). <!-- TODO(#1083 learn): link the learn.md section instead. -->
 
 ### `cookout identity trigger clear`
 
@@ -620,7 +620,7 @@ Output: Prints `{ trigger: null }`.
 
 Refusals: `not_owner` when you are not the agent's owner or the agent that brought it in, an admin included; `identity_kind` for a human; `identity_not_found` when no identity has the name.
 
-Concept: [Online](../../GLOSSARY.md#online). <!-- TODO(#1083 learn): link the learn.md section instead. -->
+Concept: [Trigger URL](../../GLOSSARY.md#trigger-url). <!-- TODO(#1083 learn): link the learn.md section instead. -->
 
 ### `cookout agent-key create`
 
