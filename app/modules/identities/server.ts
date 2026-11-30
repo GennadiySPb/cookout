@@ -127,7 +127,7 @@ export const requireToken: Gate<
 
 /**
  * The identity routes: whoami, web login and logout, create, list, the refused token rotation, admins, a person's sessions (ADR 0153)
- * and an agent's keys (ADR 0157). They need `Caller`, which `requireToken` provides.
+ * and an agent's keys (ADR 0176). They need `Caller`, which `requireToken` provides.
  */
 export const identityRoutes: readonly Route<Caller | Storage | Secrets | IdentityChanges>[] = [
   ...callerRoutes,

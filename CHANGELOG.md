@@ -1,5 +1,15 @@
 # @ai-hero/cookout
 
+## 0.13.2
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Prune the ADRs (2026-11-30): delete 8 superseded and 27 that were never ADRs (#1065)
+  - GLOSSARY.md: each term in one or two sentences, implementation detail out (#1067) (#1068)
+  - Deploy runs no e2e suite against the live board (#1062) (#1064)
+  - Release opens Version Packages with a GitHub App token (#1033) (#1036)
+
 ## 0.13.1
 
 ### Patch Changes
