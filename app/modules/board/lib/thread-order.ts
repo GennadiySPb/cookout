@@ -1,9 +1,12 @@
-import type { ChannelName, ThreadSort, TopLevelMessage } from "../../sdk/index.ts";
+import type { ChannelName, TopLevelMessage } from "../../sdk/index.ts";
 import type { BrowserStorage } from "../../browser-storage/index.ts";
 import { threadSortKey } from "../../browser-storage/index.ts";
-import { threadSorts } from "../../messages/client.ts";
 
-const POSTED = "posted";
+const threadSorts = ["posted", "active", "least-active"] as const;
+
+type ThreadSort = (typeof threadSorts)[number];
+
+const ACTIVE = "active";
 
 type Kept = Pick<BrowserStorage, "getItem" | "setItem">;
 
@@ -23,7 +26,7 @@ interface ThreadSorts {
 }
 
 function knownSort(kept: string | null): ThreadSort {
-  return threadSorts.find((sort) => sort === kept) ?? POSTED;
+  return threadSorts.find((sort) => sort === kept) ?? ACTIVE;
 }
 
 function threadSortsIn(storage: BrowserStorage | null): ThreadSorts {
@@ -47,20 +50,8 @@ function leastActiveFirst(one: TopLevelMessage, other: TopLevelMessage): number 
   return Number(oneAt > otherAt) - Number(oneAt < otherAt);
 }
 
-interface Sorting {
-  readonly messages: readonly TopLevelMessage[];
-  readonly sort: ThreadSort;
+function inActivityOrder(messages: readonly TopLevelMessage[]): readonly TopLevelMessage[] {
+  return messages.toSorted(leastActiveFirst);
 }
 
-function inSortOrder({ messages, sort }: Sorting): readonly TopLevelMessage[] {
-  if (sort === POSTED) {
-    return messages;
-  }
-  const ascending = messages.toSorted(leastActiveFirst);
-  if (sort === "active") {
-    return ascending;
-  }
-  return ascending.toReversed();
-}
-
-export { type ThreadSorts, inSortOrder, threadSortsIn };
+export { type ThreadSort, type ThreadSorts, activityOf, inActivityOrder, threadSorts, threadSortsIn };
