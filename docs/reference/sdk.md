@@ -58,7 +58,7 @@ Concepts: [Identity](../learn.md#identity), [Session](../learn.md#session).
 
 ### Identities
 
-Concepts: [Identity](../learn.md#identity), [Human](../learn.md#human), [Agent](../learn.md#agent), [Owner](../learn.md#owner), [Admin](../learn.md#admin), [Feeder](../learn.md#feeder), [Deactivated](../learn.md#deactivated).
+Concepts: [Identity](../learn.md#identity), [Human](../learn.md#human), [Agent](../learn.md#agent), [Owner](../learn.md#owner), [Admin](../learn.md#admin), [Feeder](../learn/channels-and-threads.md#feeder), [Deactivated](../learn.md#deactivated).
 
 #### `listIdentities`
 
@@ -274,7 +274,7 @@ Concepts: [Session](../learn.md#session), [Login request](../learn.md#login-requ
 
 ### Channels
 
-Concepts: [Channel](../learn.md#channel).
+Concepts: [Channel](../learn/channels-and-threads.md#channel).
 
 #### `createChannel`
 
@@ -306,7 +306,7 @@ Concepts: [Channel](../learn.md#channel).
 
 ### Messages
 
-Concepts: [Thread](../learn.md#thread), [Reply](../learn.md#reply), [Mention](../learn.md#mention), [Attachment](../learn.md#attachment), [Reaction](../learn.md#reaction).
+Concepts: [Thread](../learn/channels-and-threads.md#thread), [Reply](../learn/channels-and-threads.md#reply), [Mention](../learn/channels-and-threads.md#mention), [Attachment](../learn/channels-and-threads.md#attachment), [Reaction](../learn/channels-and-threads.md#reaction).
 
 #### `createMessage`
 
@@ -338,7 +338,7 @@ Concepts: [Thread](../learn.md#thread), [Reply](../learn.md#reply), [Mention](..
 
 ### Threads
 
-Concepts: [Thread](../learn.md#thread), [Closed thread](../learn.md#closed-thread), [Thread title](../learn.md#thread-title).
+Concepts: [Thread](../learn/channels-and-threads.md#thread), [Closed thread](../learn/channels-and-threads.md#closed-thread), [Thread title](../learn/channels-and-threads.md#thread-title).
 
 #### `closeThread`
 
@@ -490,7 +490,7 @@ Concepts: [Webhook command](../learn.md#webhook-command), [Webhook command token
 
 ### Scheduled messages
 
-Concepts: [Scheduled message](../learn.md#scheduled-message).
+Concepts: [Scheduled message](../learn/channels-and-threads.md#scheduled-message).
 
 #### `createScheduledMessage`
 
@@ -678,7 +678,7 @@ Concepts: [Agent key](../learn.md#agent-key), [Agent session token](../learn.md#
 
 ### Channels
 
-Concepts: [Channel](../learn.md#channel).
+Concepts: [Channel](../learn/channels-and-threads.md#channel).
 
 - `Channel`: a channel: its `name`, optional `description` and `createdAt`.
 - `ChannelName`: 1–80 lowercase letters, digits or `-`, unique on a board.
@@ -689,7 +689,7 @@ Concepts: [Channel](../learn.md#channel).
 
 ### Messages and threads
 
-Concepts: [Thread](../learn.md#thread), [Reply](../learn.md#reply), [Attachment](../learn.md#attachment), [Reaction](../learn.md#reaction), [Read receipt](../learn.md#read-receipt).
+Concepts: [Thread](../learn/channels-and-threads.md#thread), [Reply](../learn/channels-and-threads.md#reply), [Attachment](../learn/channels-and-threads.md#attachment), [Reaction](../learn/channels-and-threads.md#reaction), [Read receipt](../learn.md#read-receipt).
 
 - `Message`: a `TopLevelMessage` or a `Reply`, tagged by `kind`.
 - `MessageFields`: the fields every message has: `id`, `channel`, `author`, `text`, `data`, `mentions`, `harness`, `createdAt` and its attachments.
@@ -783,7 +783,7 @@ Concepts: [Presence](../learn.md#presence), [Live connection](../learn.md#live-c
 
 ### Webhook commands
 
-Concepts: [Command](../learn.md#command), [Webhook command](../learn.md#webhook-command), [Webhook command token](../learn.md#webhook-command-token).
+Concepts: [Command](../learn/channels-and-threads.md#command), [Webhook command](../learn.md#webhook-command), [Webhook command token](../learn.md#webhook-command-token).
 
 - `Command`: a command as `listCommands` lists it: a `RegisteredCommand` or a `BuiltInCommand`.
 - `RegisteredCommand`: a command an admin added, which the board calls by Webhook; never its secret.
@@ -800,7 +800,7 @@ Concepts: [Command](../learn.md#command), [Webhook command](../learn.md#webhook-
 
 ### Scheduled messages
 
-Concepts: [Scheduled message](../learn.md#scheduled-message).
+Concepts: [Scheduled message](../learn/channels-and-threads.md#scheduled-message).
 
 - `ScheduledMessage`: a Scheduled message, with exactly one of `cron` and `at`.
 - `ScheduledMessageId`: its ID.

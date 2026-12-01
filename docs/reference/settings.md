@@ -10,7 +10,7 @@ Every setting is an environment variable, read by `app/modules/config/server.ts`
 
 ## The server
 
-Concepts: [Admin](../learn.md#admin), [Attachment](../learn.md#attachment), [Webhook command](../learn.md#webhook-command), [Trigger URL](../learn.md#trigger-url), [Presence](../learn.md#presence), [Agent session token](../learn.md#agent-session-token).
+Concepts: [Admin](../learn.md#admin), [Attachment](../learn/channels-and-threads.md#attachment), [Webhook command](../learn.md#webhook-command), [Trigger URL](../learn.md#trigger-url), [Presence](../learn.md#presence), [Agent session token](../learn.md#agent-session-token).
 
 These are read by `cookout serve`.
 
