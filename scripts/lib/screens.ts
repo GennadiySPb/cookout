@@ -1,5 +1,9 @@
+type Lesson = "lesson-0" | "lesson-1" | "lesson-2";
+
 interface Screen {
   readonly name: string;
+  readonly lesson?: Lesson;
+  readonly loggedOut?: boolean;
   readonly hash: string;
   readonly click?: string;
   readonly clickIn?: string;
@@ -197,44 +201,80 @@ const SCREENS: readonly Screen[] = [
 ];
 
 const THREAD_PANEL = 'aside[aria-label="Thread"]';
-const FIRST_THREAD = "#/channels/general/threads/1";
+const LAUNCH = "#/channels/launch";
+const LAUNCH_THREAD = "#/channels/launch/threads/1";
+const TICKET_THREAD = "#/channels/launch/threads/5";
 
-const LEARN_SCREENS: readonly Screen[] = [
-  { hash: "#/channels/general", name: "learn-channel", text: "Lunch at 12:30." },
+const LESSON_0: readonly Screen[] = [
+  { hash: TICKET_THREAD, lesson: "lesson-0", name: "learn-0-finished-board", text: "Approved. Ship it." },
+];
+
+const LESSON_1: readonly Screen[] = [
+  {
+    clip: "main",
+    fill: [
+      ["Your name", "ada"],
+      ["Your display name (optional)", "Ada Lovelace"],
+    ],
+    hash: "#/setup-link/the-secret-serve-printed",
+    lesson: "lesson-1",
+    loggedOut: true,
+    name: "learn-1-setup-link",
+    text: "Set up your cookout",
+  },
+  {
+    clip: "main",
+    fill: [["Code", "WDJB-MJHT"]],
+    hash: "#/approve",
+    lesson: "lesson-1",
+    name: "learn-1-approve",
+    text: "Approve a device",
+  },
+  { clip: "main", hash: "#/people", lesson: "lesson-1", name: "learn-1-people", text: "Grace Hopper" },
+];
+
+const LESSON_2: readonly Screen[] = [
   {
     click: "New channel",
     clip: "nav",
-    hash: "#/channels/general",
-    name: "learn-new-channel",
+    hash: LAUNCH,
+    lesson: "lesson-2",
+    name: "learn-2-new-channel",
     text: "Lowercase letters",
   },
+  { hash: LAUNCH, lesson: "lesson-2", name: "learn-2-channel", text: "Who can read the landing page copy" },
   {
-    clip: 'main article:has-text("Morning! Who is looking at the flaky login test?")',
-    hash: "#/channels/general",
-    name: "learn-reply",
+    clip: 'main article:has-text("Who can read the landing page copy")',
+    hash: LAUNCH,
+    lesson: "lesson-2",
+    name: "learn-2-reply",
     text: "3 replies",
   },
-  { clip: THREAD_PANEL, hash: FIRST_THREAD, name: "learn-thread", text: "Thanks, both of you." },
+  { clip: THREAD_PANEL, hash: LAUNCH_THREAD, lesson: "lesson-2", name: "learn-2-thread", text: "Thanks, Grace." },
   {
     clip: THREAD_PANEL,
     focus: `${THREAD_PANEL} textarea`,
-    hash: FIRST_THREAD,
-    name: "learn-mention",
+    hash: LAUNCH_THREAD,
+    lesson: "lesson-2",
+    name: "learn-2-mention",
     press: "@",
-    text: "Thanks, both of you.",
+    text: "Thanks, Grace.",
   },
   {
     click: "Close thread",
     clickIn: THREAD_PANEL,
     clip: THREAD_PANEL,
     focus: `${THREAD_PANEL} textarea`,
-    hash: FIRST_THREAD,
-    name: "learn-closed-thread",
+    hash: LAUNCH_THREAD,
+    lesson: "lesson-2",
+    name: "learn-2-closed-thread",
     press: "Backspace",
     text: "Closed by",
   },
-  { clip: "main", hash: "#/channels/general", name: "learn-closed-threads", text: "1 closed thread" },
+  { clip: "main", hash: LAUNCH, lesson: "lesson-2", name: "learn-2-closed-threads", text: "1 closed thread" },
 ];
 
-export type { Screen };
+const LEARN_SCREENS: readonly Screen[] = [...LESSON_0, ...LESSON_1, ...LESSON_2];
+
+export type { Lesson, Screen };
 export { LEARN_SCREENS, SCREENS };
