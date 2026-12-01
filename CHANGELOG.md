@@ -1,5 +1,13 @@
 # @ai-hero/cookout
 
+## 0.13.7
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Day line: the closed-threads fold sits beside the day label, the pair centred (#1113) (#1115)
+  - Docs cross-link check: every mention links to its Reference entry, every entry to Learn (#1111) (#1112)
+
 ## 0.13.6
 
 ### Patch Changes
