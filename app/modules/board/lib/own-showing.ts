@@ -92,7 +92,6 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
       loadOlder: pages.loadOlder,
       post: pages.post,
       showClosed: pages.showClosed,
-      sortThreads: pages.sortThreads,
       subscribeShowing: (name) => followedBy(following, () => pages.show(name)),
     },
     dismissNotice: own.dismissNotice,
