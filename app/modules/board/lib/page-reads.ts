@@ -1,6 +1,5 @@
 import type { ChannelName, CookoutClient, ListMessagesQuery, MessageId, TopLevelMessage } from "../../sdk/index.ts";
 import { NOTHING_DELETED, withDeletedKept } from "./message-deletions.ts";
-import type { ThreadSort, ThreadSorts } from "./thread-order.ts";
 import { withEntry, withFresh } from "./messages-table.ts";
 import type { Held } from "./messages-held.ts";
 import { LOADING } from "./message-states.ts";
@@ -16,7 +15,6 @@ interface PageAt {
   readonly client: PagesClient;
   readonly name: ChannelName;
   readonly pageSize: number;
-  readonly sorts: ThreadSorts;
 }
 
 interface FirstPage {
@@ -55,7 +53,7 @@ function loadedIn(held: MessagesHeld, name: ChannelName): PageLoaded | null {
   return page;
 }
 
-function firstPage(page: FirstPage, sort: ThreadSort): PageLoaded {
+function firstPage(page: FirstPage): PageLoaded {
   return {
     call: { status: "idle" },
     callData: "",
@@ -67,7 +65,6 @@ function firstPage(page: FirstPage, sort: ThreadSort): PageLoaded {
     older: { status: "idle" },
     post: { status: "idle" },
     read: { status: "none" },
-    sort,
     status: "loaded",
   };
 }
@@ -118,7 +115,7 @@ async function loadNewestOf(base: Base): Promise<void> {
     await at.held.readInto({
       change: (held, read) => ({
         ...withFresh({ fresh: read, held }),
-        pages: withEntry({ key: at.name, map: held.pages, value: firstPage(read, at.sorts.sortOf(at.name)) }),
+        pages: withEntry({ key: at.name, map: held.pages, value: firstPage(read) }),
       }),
       request: async () => {
         const read = await at.client.listMessages(at.name, { limit: at.pageSize });
