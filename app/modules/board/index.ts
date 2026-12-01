@@ -52,10 +52,11 @@
  * its first reader reads the newest page; while shown, each new top-level message heard live joins it; each time it is
  * opened again it reads the newest page again, keeping older pages. It acks nothing itself: the channel view's reader,
  * on the read rule (`unread`'s `Reading`), calls `channelPages.ack(name, id)` (#1024); on a link back each open page reads again, paging back to what
- * it shows (`docs/adr/0068-a-page-catches-up-by-reading-again.md`). `loadOlder` pages further back; `sortThreads(name, sort)` sorts a channel's threads by `posted`, `active` or
- * `least-active` (#1013), kept per channel in the `storage` the store is given (the browser's), and reads its first page
- * in that order again: the page's `sort` is the choice, its messages come in that order with the sort's first last, a
- * live reply moving its thread, and `loadOlder` goes on from its `cursor`; `post` posts a
+ * it shows (`docs/adr/0068-a-page-catches-up-by-reading-again.md`). A page lists its threads by recent activity, the server's
+ * only thread order (`docs/adr/0180-recently-active-is-the-only-thread-order.md`), the most recently active last, a live
+ * reply moving its thread, and `loadOlder` goes on from its `cursor`. `sortThreads(name, sort)` keeps the header
+ * picker's choice per channel in the `storage` the store is given (the browser's) as the page's `sort` and reads the
+ * first page again, in the one order (#1114's ticket 2 removes the picker); `post` posts a
  * top-level message with any files (#377), adds it, and only then calls `posted`, so a refused post keeps its text and files; `call` calls a Webhook command
  * with data typed as JSON, keeping the schema errors of data it refuses, and only a successful call empties
  * `callData` and calls `called`, and a refused one calls `refused`; `showClosed` keeps how many threads of a run of closed threads the feed shows.
@@ -155,6 +156,7 @@ export type { BoardCalls, MessageDeletes, ThreadClosing } from "./lib/board-call
 export type { ClosingRefusal } from "./lib/thread-closing.ts";
 export type { DeleteOutcome, MessageDeleting } from "./lib/message-deleting.ts";
 export type { ListedSchedules } from "./lib/schedules-slice.ts";
+export { type ThreadSort, threadSorts } from "./lib/thread-order.ts";
 export {
   type ChannelCreation,
   type ChannelCreationSnapshot,

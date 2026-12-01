@@ -1,7 +1,8 @@
-import type { ChannelName, ThreadSort } from "../../sdk/index.ts";
+import type { ChannelName } from "../../sdk/index.ts";
 import type { ReactNode } from "react";
 import { SortMenu } from "../../design-system/controls.tsx";
-import { threadSorts } from "../../messages/client.ts";
+import type { ThreadSort } from "../../board/index.ts";
+import { threadSorts } from "../../board/index.ts";
 import { useBoardStore } from "./use-board.ts";
 import { useCallback } from "react";
 

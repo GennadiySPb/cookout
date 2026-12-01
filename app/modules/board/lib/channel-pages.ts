@@ -1,9 +1,9 @@
-import type { ChannelName, MessageId, ThreadSort } from "../../sdk/index.ts";
+import type { ChannelName, MessageId } from "../../sdk/index.ts";
 import type { Held, Queues } from "./messages-held.ts";
 import type { PageOps, PagesClient } from "./page-reads.ts";
+import type { ThreadSort, ThreadSorts } from "./thread-order.ts";
 import type { CallRequest } from "./webhook-command-call.ts";
 import type { PostRequest } from "./page-calls.ts";
-import type { ThreadSorts } from "./thread-order.ts";
 import { pageCalls } from "./page-calls.ts";
 import { pageOps } from "./page-reads.ts";
 import { pageWithoutDeleted } from "./message-deletions.ts";
