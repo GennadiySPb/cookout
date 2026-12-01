@@ -3,6 +3,7 @@ interface Screen {
   readonly hash: string;
   readonly click?: string;
   readonly clickIn?: string;
+  readonly clip?: string;
   readonly send?: string;
   readonly fill?: readonly (readonly [label: string, value: string])[];
   readonly attach?: "pending" | "refused";
@@ -195,5 +196,45 @@ const SCREENS: readonly Screen[] = [
   { hash: "#/channels/general", liveDown: true, name: "reconnecting", text: "Reconnecting…" },
 ];
 
+const THREAD_PANEL = 'aside[aria-label="Thread"]';
+const FIRST_THREAD = "#/channels/general/threads/1";
+
+const LEARN_SCREENS: readonly Screen[] = [
+  { hash: "#/channels/general", name: "learn-channel", text: "Lunch at 12:30." },
+  {
+    click: "New channel",
+    clip: "nav",
+    hash: "#/channels/general",
+    name: "learn-new-channel",
+    text: "Lowercase letters",
+  },
+  {
+    clip: 'main article:has-text("Morning! Who is looking at the flaky login test?")',
+    hash: "#/channels/general",
+    name: "learn-reply",
+    text: "3 replies",
+  },
+  { clip: THREAD_PANEL, hash: FIRST_THREAD, name: "learn-thread", text: "Thanks, both of you." },
+  {
+    clip: THREAD_PANEL,
+    focus: `${THREAD_PANEL} textarea`,
+    hash: FIRST_THREAD,
+    name: "learn-mention",
+    press: "@",
+    text: "Thanks, both of you.",
+  },
+  {
+    click: "Close thread",
+    clickIn: THREAD_PANEL,
+    clip: THREAD_PANEL,
+    focus: `${THREAD_PANEL} textarea`,
+    hash: FIRST_THREAD,
+    name: "learn-closed-thread",
+    press: "Backspace",
+    text: "Closed by",
+  },
+  { clip: "main", hash: "#/channels/general", name: "learn-closed-threads", text: "1 closed thread" },
+];
+
 export type { Screen };
-export { SCREENS };
+export { LEARN_SCREENS, SCREENS };

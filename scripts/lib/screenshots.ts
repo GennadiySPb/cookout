@@ -1,5 +1,5 @@
+import { LEARN_SCREENS, SCREENS } from "./screens.ts";
 import type { Page } from "@playwright/test";
-import { SCREENS } from "./screens.ts";
 import type { Screen } from "./screens.ts";
 
 type Theme = "light" | "dark";
@@ -15,6 +15,7 @@ interface ScreenshotOptions {
 }
 
 interface Flags {
+  readonly learn: boolean;
   readonly only: readonly string[];
   readonly out?: string;
 }
@@ -31,14 +32,18 @@ interface TakeScreenshots {
 }
 
 const THEMES: readonly Theme[] = ["light", "dark"];
+const LEARN_THEME: Theme = "light";
+const LEARN_FLAG = "--learn";
+const LEARN_IMAGES = "docs/learn/images";
+const NAMED = [...SCREENS, ...LEARN_SCREENS];
 
 const NONE = 0;
 const NOW = 0;
 
 function screenNamed(name: string): Screen {
-  const screen = SCREENS.find((candidate) => candidate.name === name);
+  const screen = NAMED.find((candidate) => candidate.name === name);
   if (typeof screen !== "object") {
-    const names = SCREENS.map((candidate) => candidate.name).join(", ");
+    const names = NAMED.map((candidate) => candidate.name).join(", ");
     throw new Error(`Unknown screen ${name}: pick from ${names}.`);
   }
   return screen;
@@ -46,7 +51,7 @@ function screenNamed(name: string): Screen {
 
 function withFlag(flags: Flags, flag: string, value: string | null): Flags {
   if (flag !== "--only" && flag !== "--out") {
-    throw new Error(`Unknown flag ${flag}: use --only <screen> or --out <dir>.`);
+    throw new Error(`Unknown flag ${flag}: use --only <screen>, --out <dir> or ${LEARN_FLAG}.`);
   }
   if (value === null) {
     throw new Error(`${flag} needs a value.`);
@@ -58,23 +63,55 @@ function withFlag(flags: Flags, flag: string, value: string | null): Flags {
 }
 
 function flagsOf(args: readonly string[], flags: Flags): Flags {
-  const [flag, value, ...rest] = args;
+  const [flag, ...rest] = args;
   if (typeof flag !== "string") {
     return flags;
   }
-  return flagsOf(rest, withFlag(flags, flag, value ?? null));
+  if (flag === LEARN_FLAG) {
+    return flagsOf(rest, { ...flags, learn: true });
+  }
+  const [value, ...after] = rest;
+  return flagsOf(after, withFlag(flags, flag, value ?? null));
 }
 
-function screensNamed(only: readonly string[]): readonly Screen[] {
-  if (only.length === NONE) {
-    return SCREENS;
+function screensNamed({ learn, only }: Flags): readonly Screen[] {
+  if (only.length > NONE) {
+    return NAMED.filter((screen) => only.includes(screen.name));
   }
-  return SCREENS.filter((screen) => only.includes(screen.name));
+  if (learn) {
+    return LEARN_SCREENS;
+  }
+  return SCREENS;
+}
+
+function outOf({ learn, out }: Flags): Pick<ScreenshotOptions, "out"> {
+  if (typeof out === "string") {
+    return { out };
+  }
+  if (learn) {
+    return { out: LEARN_IMAGES };
+  }
+  return {};
 }
 
 function screenshotOptions(args: readonly string[]): ScreenshotOptions {
-  const { only, ...out } = flagsOf(args, { only: [] });
-  return { ...out, screens: screensNamed(only) };
+  const flags = flagsOf(args, { learn: false, only: [] });
+  return { ...outOf(flags), screens: screensNamed(flags) };
+}
+
+function isLearn(screen: Screen): boolean {
+  return LEARN_SCREENS.includes(screen);
+}
+
+function shotFile({ screen, theme }: Shot): string {
+  if (isLearn(screen)) {
+    return `${screen.name}.png`;
+  }
+  return `${screen.name}-${theme}.png`;
+}
+
+function takenIn(screen: Screen, theme: Theme): boolean {
+  return !isLearn(screen) || theme === LEARN_THEME;
 }
 
 function reasonOf(error: unknown): string {
@@ -116,9 +153,14 @@ async function failuresOf({ moved, pass }: Taking, shots: readonly Shot[]): Prom
 }
 
 async function passFailures({ freshBoard, screens }: TakeScreenshots, theme: Theme): Promise<readonly string[]> {
+  const shots: readonly Shot[] = screens
+    .filter((screen) => takenIn(screen, theme))
+    .map((screen) => ({ screen, theme }));
+  if (shots.length === NONE) {
+    return [];
+  }
   const pass = await freshBoard(theme);
   try {
-    const shots: readonly Shot[] = screens.map((screen) => ({ screen, theme }));
     const soonestFirst = shots.toSorted((left, right) => daysLaterOf(left) - daysLaterOf(right));
     const failures = await failuresOf({ moved: NOW, pass }, soonestFirst);
     return failures;
@@ -164,4 +206,4 @@ async function withOlderHistory({ history, page }: OlderHistory): Promise<void> 
 
 export type { Shot, Theme, ThemePass };
 export type { Screen } from "./screens.ts";
-export { screenshotOptions, takeScreenshots, withOlderHistory };
+export { screenshotOptions, shotFile, takeScreenshots, withOlderHistory };

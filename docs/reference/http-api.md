@@ -657,7 +657,7 @@ Refusals: 404 [`join_code_not_found`](refusals.md#join_code_not_found) when the 
 
 ## Channels
 
-Concepts: [Channel](../learn.md#channel).
+Concepts: [Channel](../learn/channels-and-threads.md#channel).
 
 ### `POST /v1/channels`
 
@@ -733,7 +733,7 @@ Refusals: 404 [`channel_not_found`](refusals.md#channel_not_found) when there is
 
 ## Messages and threads
 
-Concepts: [Message](../../GLOSSARY.md#message), [Thread](../learn.md#thread), [Reply](../learn.md#reply), [Closed thread](../learn.md#closed-thread), [Mention](../learn.md#mention), [Reaction](../learn.md#reaction), [Attachment](../learn.md#attachment).
+Concepts: [Message](../../GLOSSARY.md#message), [Thread](../learn/channels-and-threads.md#thread), [Reply](../learn/channels-and-threads.md#reply), [Closed thread](../learn/channels-and-threads.md#closed-thread), [Mention](../learn/channels-and-threads.md#mention), [Reaction](../learn/channels-and-threads.md#reaction), [Attachment](../learn/channels-and-threads.md#attachment).
 
 ### `GET /v1/channels/:name/messages`
 
@@ -895,7 +895,7 @@ Refusals: 400 [`empty_query`](refusals.md#empty_query) for a query with no word 
 
 ## Scheduled messages
 
-Concepts: [Scheduled message](../learn.md#scheduled-message).
+Concepts: [Scheduled message](../learn/channels-and-threads.md#scheduled-message).
 
 ### `POST /v1/scheduled-messages`
 
@@ -1354,7 +1354,7 @@ Refusals: 404 [`command_not_found`](refusals.md#command_not_found) when there is
 
 ## Assets
 
-Concepts: [Attachment](../learn.md#attachment).
+Concepts: [Attachment](../learn/channels-and-threads.md#attachment).
 
 ### `GET /v1/assets/:id`
 

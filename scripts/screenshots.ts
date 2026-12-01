@@ -1,10 +1,10 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import type { Screen, Shot, Theme, ThemePass } from "./lib/screenshots.ts";
-import { attachScreenFiles, setScreenPresences, titleScreenThread } from "./lib/screen-triggers.ts";
+import { attachScreenFiles, setScreenPresences, shootScreen, titleScreenThread } from "./lib/screen-triggers.ts";
 import { field, list, parseJson, text } from "./lib/json.ts";
 import { hillsPng, moveClockForward } from "../app/modules/testing/index.ts";
 import { mkdirSync, mkdtempSync } from "node:fs";
-import { screenshotOptions, takeScreenshots, withOlderHistory } from "./lib/screenshots.ts";
+import { screenshotOptions, shotFile, takeScreenshots, withOlderHistory } from "./lib/screenshots.ts";
 import type { DevCookout } from "./lib/dev-cookout.ts";
 import { chromium } from "@playwright/test";
 import path from "node:path";
@@ -182,7 +182,7 @@ async function screenshot(page: Page, shot: Shot, out: string): Promise<void> {
   const errors = errorsOn(page);
   try {
     await render(page, shot);
-    await page.screenshot({ path: path.join(out, `${shot.screen.name}-${shot.theme}.png`) });
+    await shootScreen({ file: path.join(out, shotFile(shot)), page, screen: shot.screen, timeout: RENDER_MS });
   } finally {
     await page.close();
   }
