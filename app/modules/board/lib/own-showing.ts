@@ -131,5 +131,5 @@ function createOwn(options: OwnOptions): Own {
   };
 }
 
-export type { OwnClient, OwnOptions } from "./own-parts.ts";
+export type { OwnClient } from "./own-parts.ts";
 export { type OwnShowing, type OwnState, createOwn };
