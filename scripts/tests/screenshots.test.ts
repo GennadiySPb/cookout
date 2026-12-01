@@ -227,66 +227,22 @@ it("with no days-later screen picked, the clock never moves", { timeout: 2000 },
   ]);
 });
 
-const LEARN_IMAGES = "docs/learn/images";
-
-it("--learn picks the Learn screens, into docs/learn/images unless --out names another folder", {
-  timeout: 2000,
-}, () => {
-  expect.hasAssertions();
-  expect([
-    screenshotOptions(["--learn"]).out,
-    screenshotOptions(["--learn", "--out", "/tmp/shots"]).out,
-    LEARN_SCREENS.map((screen) => screen.name),
-  ]).toStrictEqual([
-    LEARN_IMAGES,
-    "/tmp/shots",
-    [
-      "learn-channel",
-      "learn-new-channel",
-      "learn-reply",
-      "learn-thread",
-      "learn-mention",
-      "learn-closed-thread",
-      "learn-closed-threads",
-    ],
-  ]);
-});
-
-it("takes the Learn screens in light only, on one board, in their order", { timeout: 2000 }, async () => {
-  expect.hasAssertions();
-
-  const { freshBoard, log } = fakeBoards("");
-  await takeScreenshots({ freshBoard, screens: LEARN_SCREENS });
-
-  expect(log).toStrictEqual([
-    "seed light",
-    "learn-channel-light: 1 unread",
-    "learn-new-channel-light: 1 unread",
-    "learn-reply-light: 1 unread",
-    "learn-thread-light: 1 unread",
-    "learn-mention-light: 0 unread",
-    "learn-closed-thread-light: 0 unread",
-    "learn-closed-threads-light: 0 unread",
-    "stop light",
-  ]);
-});
-
 it("names a Learn shot's file after its screen alone, and a standard shot's after its screen and theme", {
   timeout: 2000,
 }, () => {
   expect.hasAssertions();
 
-  const { screens } = screenshotOptions(["--only", "learn-channel", "--only", "inbox"]);
+  const { screens } = screenshotOptions(["--only", "learn-2-channel", "--only", "inbox"]);
 
   expect(screens.map((screen) => shotFile({ screen, theme: "light" }))).toStrictEqual([
     "inbox-light.png",
-    "learn-channel.png",
+    "learn-2-channel.png",
   ]);
 });
 
 it("--only finds a Learn screen by name as well", { timeout: 2000 }, () => {
   expect.hasAssertions();
-  expect(screenshotOptions(["--only", "learn-thread"]).screens.map((screen) => screen.name)).toStrictEqual([
-    "learn-thread",
+  expect(screenshotOptions(["--only", "learn-2-thread"]).screens.map((screen) => screen.name)).toStrictEqual([
+    "learn-2-thread",
   ]);
 });

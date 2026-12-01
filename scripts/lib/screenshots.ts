@@ -1,8 +1,10 @@
 import { LEARN_SCREENS, SCREENS } from "./screens.ts";
+import type { Lesson, Screen } from "./screens.ts";
 import type { Page } from "@playwright/test";
-import type { Screen } from "./screens.ts";
 
 type Theme = "light" | "dark";
+
+type Scenario = Lesson | "seed";
 
 interface Shot {
   readonly screen: Screen;
@@ -28,7 +30,7 @@ interface ThemePass {
 
 interface TakeScreenshots {
   readonly screens: readonly Screen[];
-  readonly freshBoard: (theme: Theme) => Promise<ThemePass>;
+  readonly freshBoard: (theme: Theme, scenario: Scenario) => Promise<ThemePass>;
 }
 
 const THEMES: readonly Theme[] = ["light", "dark"];
@@ -152,14 +154,21 @@ async function failuresOf({ moved, pass }: Taking, shots: readonly Shot[]): Prom
   return [...failure, ...(await failuresOf({ moved: Math.max(moved, daysLater), pass }, rest))];
 }
 
-async function passFailures({ freshBoard, screens }: TakeScreenshots, theme: Theme): Promise<readonly string[]> {
-  const shots: readonly Shot[] = screens
-    .filter((screen) => takenIn(screen, theme))
-    .map((screen) => ({ screen, theme }));
-  if (shots.length === NONE) {
-    return [];
-  }
-  const pass = await freshBoard(theme);
+function scenarioOf(shot: Shot): Scenario {
+  return shot.screen.lesson ?? "seed";
+}
+
+interface OnBoard {
+  readonly scenario: Scenario;
+  readonly shots: readonly Shot[];
+  readonly theme: Theme;
+}
+
+async function boardFailures(
+  { freshBoard }: TakeScreenshots,
+  { scenario, shots, theme }: OnBoard,
+): Promise<readonly string[]> {
+  const pass = await freshBoard(theme, scenario);
   try {
     const soonestFirst = shots.toSorted((left, right) => daysLaterOf(left) - daysLaterOf(right));
     const failures = await failuresOf({ moved: NOW, pass }, soonestFirst);
@@ -167,6 +176,34 @@ async function passFailures({ freshBoard, screens }: TakeScreenshots, theme: The
   } finally {
     await pass.stop();
   }
+}
+
+interface InTheme {
+  readonly shots: readonly Shot[];
+  readonly theme: Theme;
+}
+
+async function scenarioFailures(
+  take: TakeScreenshots,
+  { shots, theme }: InTheme,
+  scenarios: readonly Scenario[],
+): Promise<readonly string[]> {
+  const [scenario, ...rest] = scenarios;
+  if (typeof scenario !== "string") {
+    return [];
+  }
+  const onBoard = shots.filter((shot) => scenarioOf(shot) === scenario);
+  const failures = await boardFailures(take, { scenario, shots: onBoard, theme });
+  return [...failures, ...(await scenarioFailures(take, { shots, theme }, rest))];
+}
+
+async function passFailures(take: TakeScreenshots, theme: Theme): Promise<readonly string[]> {
+  const shots: readonly Shot[] = take.screens
+    .filter((screen) => takenIn(screen, theme))
+    .map((screen) => ({ screen, theme }));
+  const scenarios = [...new Set(shots.map((shot) => scenarioOf(shot)))];
+  const failures = await scenarioFailures(take, { shots, theme }, scenarios);
+  return failures;
 }
 
 async function themeFailures(take: TakeScreenshots, themes: readonly Theme[]): Promise<readonly string[]> {
@@ -204,6 +241,6 @@ async function withOlderHistory({ history, page }: OlderHistory): Promise<void> 
   });
 }
 
-export type { Shot, Theme, ThemePass };
+export type { Scenario, Shot, Theme, ThemePass };
 export type { Screen } from "./screens.ts";
 export { screenshotOptions, shotFile, takeScreenshots, withOlderHistory };
