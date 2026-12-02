@@ -35,6 +35,7 @@
  * The board's own slices: `channels`, the channel list (`channelList`), read with `GET /v1/channels`, joined by each
  * `channel` event and left by each `channel-deleted` (if the page is on that channel, it goes to the Inbox with the
  * name as `deletedChannelNotice` until `dismissNotice`); a message in a channel the list doesn't have reads it again.
+ * `calls.askDeleteChannel`, `cancelDeleteChannel` and `deleteChannel` work as a message's delete, for a channel (`channelDeleting`).
  * `webhookCommands` (`webhookCommandList`), every registered Webhook command, changed by `command` events; `subscriptions`
  * (`subscribedChannels`), the channels the logged-in identity subscribes to, sorted, changed by `subscription` events
  * and left by `channel-deleted`, with `calls.setSubscribed` keeping the server's refusal, with the channel and the control it was asked `from`;
@@ -154,6 +155,7 @@ export { sameSnapshot, selectedStore } from "./lib/selected.ts";
 export type { BoardCalls, MessageDeletes, ThreadClosing } from "./lib/board-calls.ts";
 export type { ClosingRefusal } from "./lib/thread-closing.ts";
 export type { DeleteOutcome, MessageDeleting } from "./lib/message-deleting.ts";
+export type { ChannelDeleting } from "./lib/channel-deleting.ts";
 export type { ListedSchedules } from "./lib/schedules-slice.ts";
 export {
   type ChannelCreation,
@@ -242,6 +244,7 @@ export {
 export { type InboxRow, rowKey, rowsOf } from "./lib/inbox-rows.ts";
 export { calledTrigger } from "./lib/triggers-slice.ts";
 export {
+  channelDeleting,
   channelList,
   channelPage,
   closingRefusal,
