@@ -20,17 +20,19 @@ export function ChannelDeleteAsked(props: ChannelDeleteAskedProps): ReactNode {
     calls.deleteChannel(asked);
   }, [asked, calls]);
   return (
-    <ConfirmDialog
-      body={bodyOf(page)}
-      confirm={CHANNEL_DELETE_TEXT.confirm}
-      destructive
-      error={refusalWords(deleting)}
-      onCancel={handleCancel}
-      onConfirm={handleConfirm}
-      open
-      pending={deleting.pending}
-      returnTo={null}
-      title={titleOf(asked)}
-    />
+    page.status === "loaded" && (
+      <ConfirmDialog
+        body={bodyOf(page)}
+        confirm={CHANNEL_DELETE_TEXT.confirm}
+        destructive
+        error={refusalWords(deleting)}
+        onCancel={handleCancel}
+        onConfirm={handleConfirm}
+        open
+        pending={deleting.pending}
+        returnTo={null}
+        title={titleOf(asked)}
+      />
+    )
   );
 }

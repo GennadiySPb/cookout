@@ -1,5 +1,8 @@
 import type { ChannelDeleting, ChannelMessagesState } from "../../board/index.ts";
+
 import type { ChannelName } from "../../sdk/index.ts";
+
+type LoadedPage = Extract<ChannelMessagesState, { readonly status: "loaded" }>;
 
 const ONE = 1;
 
@@ -21,10 +24,7 @@ function threadsOf(count: number): string {
   return `${String(count)} threads`;
 }
 
-function bodyOf(page: ChannelMessagesState): string {
-  if (page.status !== "loaded") {
-    return `Its threads are deleted with it. ${CHANNEL_DELETE_TEXT.undone}`;
-  }
+function bodyOf(page: LoadedPage): string {
   const count = page.messages.filter((message) => !page.deleted.has(message.id)).length;
   if (page.hasMore) {
     return `It has more than ${threadsOf(count)}, and they're all deleted with it. ${CHANNEL_DELETE_TEXT.undone}`;

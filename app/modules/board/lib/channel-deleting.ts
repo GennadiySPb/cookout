@@ -53,16 +53,10 @@ function createChannelDeleting({ changed, client, deleted }: ChannelDeletingOpti
       become({ ...NOT_ASKED, asked: channel });
     },
     cancelDeleteChannel: () => {
-      if (state.pending) {
-        return;
-      }
       become(NOT_ASKED);
     },
     channelDeleting: () => state,
     deleteChannel: (channel) => {
-      if (state.pending) {
-        return;
-      }
       become({ ...state, pending: true, refusal: null });
       queue = after(queue, async () => {
         await ask(channel);
