@@ -2112,10 +2112,16 @@ export type CookoutClient = CallGroups & Pick<ReturnType<typeof inboxCalls>, "ke
   /** `GET /v1/channels/:name`. A missing channel is 404 `channel_not_found`. */
   readonly getChannel: (name: string) => Promise<ChannelResponse>;
   /**
-   * `DELETE /v1/channels/:name`, admin only: deletes the channel and everything in it, and answers it. A missing
-   * channel is 404 `channel_not_found`. The name can be created again, as a new, empty channel.
+   * `DELETE /v1/channels/:name`, admin only: deletes the channel softly, and answers it. It is hidden with
+   * everything in it, and its name stays taken (`createChannel` with it is 409 `channel_exists`). A missing channel
+   * is 404 `channel_not_found`.
    */
   readonly deleteChannel: (name: string) => Promise<ChannelResponse>;
+  /**
+   * `POST /v1/channels/:name/restore`, admin only: brings a deleted channel back with everything in it, as it was,
+   * and answers it. A name that isn't a deleted channel's is 404 `channel_not_found`.
+   */
+  readonly restoreChannel: (name: string) => Promise<ChannelResponse>;
   /**
    * `POST /v1/messages`: a top-level message, or a reply with `replyTo` (a reply to a reply joins the parent's thread).
    * A missing channel or message is 404; replying in another channel is 400 `reply_in_other_channel`. With `close`,
