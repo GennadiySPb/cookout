@@ -41,6 +41,7 @@ interface OwnState {
   readonly messages: MessagesHeld;
   readonly closingRefusal: ClosingRefusal | null;
   readonly messageDeleting: ReturnType<BoardCalls["deleting"]>;
+  readonly channelDeleting: ReturnType<BoardCalls["channelDeleting"]>;
   readonly titleAsked: MessageId | null;
 }
 
@@ -112,6 +113,7 @@ function createOwn(options: OwnOptions): Own {
     parts,
     showing: (following) => showingOf(parts, following),
     state: () => ({
+      channelDeleting: parts.calls.channelDeleting(),
       channels: parts.channels.state(),
       closingRefusal: parts.calls.closingRefusal(),
       messageDeleting: parts.calls.deleting(),
