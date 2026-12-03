@@ -27,7 +27,6 @@ type OwnShown = "channels" | "webhookCommands" | "schedules" | "subscriptions";
 interface OwnShowing {
   readonly channelPages: ChannelPageCalls;
   readonly threads: ThreadCalls;
-  readonly subscribeShowingBefore: (place: ThreadPlace) => Subscribe;
   readonly calls: BoardCalls;
   readonly dismissNotice: () => void;
 }
@@ -96,7 +95,6 @@ function showingOf(own: OwnParts, following: Following): OwnShowing {
       subscribeShowing: (name) => followedBy(following, () => pages.show(name)),
     },
     dismissNotice: own.dismissNotice,
-    subscribeShowingBefore: (place) => followedBy(following, () => messages.showBefore(place)),
     threads: {
       ack: threads.ack,
       call: threads.call,
