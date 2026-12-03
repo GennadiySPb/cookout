@@ -318,7 +318,7 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 
 #### `listMessages`
 
-`listMessages(channel, query?)`, `GET /v1/channels/:name/messages`: a page of the channel's threads, each as its top-level message, by recent activity (the most recently active last, so a reply moves its thread to the end), with their read receipts. The page holds `query.limit` (1–200, default 50); pass the answer's `cursor` to read on while `hasMore` is true. With `query.before`, a message ID, the page holds the threads posted before it instead, newest last, with `cursor` null.
+`listMessages(channel, query?)`, `GET /v1/channels/:name/messages`: a page of the channel's threads, each as its top-level message, by recent activity (the most recently active last, so a reply moves its thread to the end), with their read receipts. The page holds `query.limit` (1–200, default 50); pass the answer's `cursor` to read on while `hasMore` is true.
 
 #### `getThread`
 
@@ -705,7 +705,7 @@ Concepts: [Thread](../learn/2-post-mention-reply-close.md#thread), [Reply](../le
 - `CreateMessageRequest`: the body of `createMessage`: a `PostMessageRequest` with optional `attachments`.
 - `MessageResponse`: the answer of `createMessage`: the message, and its `unknownMentions`.
 - `ThreadMovedDetails`: the `details` of 409 `thread_moved`: the thread's newer replies by others, oldest first.
-- `ListMessagesQuery`: the query of `listMessages`: `limit`, `cursor` or `before`.
+- `ListMessagesQuery`: the query of `listMessages`: `limit` and `cursor`.
 - `ListMessagesResponse`: the answer of `listMessages`: `messages`, `hasMore`, `cursor` and `receipts`.
 - `ThreadResponse`: the answer of `getThread`: `parent`, `replies` and `receipts`.
 - `TopLevelMessageResponse`: the answer of `closeThread`, `reopenThread` and `setThreadTitle`.

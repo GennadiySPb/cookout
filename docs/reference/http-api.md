@@ -753,11 +753,11 @@ Reads a page of the Channel's Threads, as their top-level Messages, by recent ac
 
 Who may: any Identity.
 
-Query: `cursor?`, `before?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `before` is a Message ID: instead of the activity order, the page holds the Threads posted before it, newest last, and its `cursor` is null. `limit` is 1–200, default 50.
+Query: `cursor?`, `limit?`. A Thread's activity is its newest Reply, or its post time, with ties broken by Message ID. `cursor` is the previous page's `cursor`. `limit` is 1–200, default 50. Any other parameter, `before` included, is ignored ([ADR](../adr/0182-a-channel-page-has-no-before.md)).
 
 Answer: `{ messages, hasMore, cursor, receipts }`. `cursor` is null when `hasMore` is false; `receipts` holds the Read receipts of every Message on the page.
 
-Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a bad `cursor`, `before` or `limit`; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
+Refusals: 400 [`invalid_request`](refusals.md#invalid_request) for a bad `cursor` or `limit`; 404 [`channel_not_found`](refusals.md#channel_not_found) when there is no Channel of that name.
 
 ### `POST /v1/messages`
 
