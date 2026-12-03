@@ -1,5 +1,14 @@
 # @ai-hero/cookout
 
+## 0.16.1
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Message header option C: a container query gives narrow columns a two-line header (#1149) (#1154)
+  - ← leaves the thread panel from anywhere in it (#1131) (#1135)
+  - Delete channel modal: say it can be restored, not "can't be undone" (#1138) (#1139)
+
 ## 0.16.0
 
 ### Minor Changes
