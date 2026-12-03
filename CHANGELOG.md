@@ -1,5 +1,11 @@
 # @ai-hero/cookout
 
+## 0.15.0
+
+### Minor Changes
+
+- 8854d21: Deleting a channel is now soft. `cookout channel delete` (and `DELETE /v1/channels/:name`) hides the channel and everything in it from every surface but keeps it all, and its name stays taken: creating it again is refused with `channel_exists`. An admin brings it back, as it was, with the new `cookout channel restore <name>` (`POST /v1/channels/:name/restore`, `client.restoreChannel(name)`).
+
 ## 0.14.3
 
 ### Patch Changes
