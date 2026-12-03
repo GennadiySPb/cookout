@@ -134,3 +134,13 @@ it.effect("cookout nudge snooze reads the caller's nudge and prints it, and exit
     });
   }).pipe(Effect.provide(services)),
 );
+
+it.effect("cookout nudge snooze refuses an argument that is not a nudge ID as usage, naming it", () =>
+  Effect.gen(function* snoozeNotAnId() {
+    const { env } = yield* bobStartsAThread;
+    const refused = yield* runCookout({ args: ["nudge", "snooze", "0"], env });
+
+    expect(refused).toMatchObject({ exitCode: 1, stderrJson: { error: { code: "usage" } } });
+    expect(refused.stderr).toContain("0 is not a nudge ID.");
+  }).pipe(Effect.provide(services)),
+);
