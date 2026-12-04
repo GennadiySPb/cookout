@@ -1,5 +1,5 @@
 const ONE_SCREEN = "100% 0px";
-const SCROLLS = new Set(["auto", "scroll"]);
+const SCROLLER = "[data-feed-scroll]";
 
 type Seen = readonly Readonly<Pick<IntersectionObserverEntry, "isIntersecting">>[];
 
@@ -10,17 +10,6 @@ interface NearEnd {
 
 function endOf(end: string): HTMLElement | null {
   return globalThis.document.querySelector<HTMLElement>(`[id="${end}"]`);
-}
-
-function scrollerAbove(end: string): Element | null {
-  let parent = endOf(end);
-  while (parent !== null) {
-    parent = parent.parentElement;
-    if (parent !== null && SCROLLS.has(globalThis.getComputedStyle(parent).overflowY)) {
-      return parent;
-    }
-  }
-  return null;
 }
 
 function observerOf({ end, onNear }: NearEnd): IntersectionObserver | null {
@@ -35,7 +24,7 @@ function observerOf({ end, onNear }: NearEnd): IntersectionObserver | null {
         onNear();
       }
     },
-    { root: scrollerAbove(end), rootMargin: ONE_SCREEN },
+    { root: shown.closest(SCROLLER), rootMargin: ONE_SCREEN },
   );
   observer.observe(shown);
   return observer;

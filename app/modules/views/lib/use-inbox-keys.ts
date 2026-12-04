@@ -131,11 +131,7 @@ function select(step: "next" | "previous"): Act {
 
 function addressAfter(address: string): string | null {
   const addresses = rowAddresses();
-  const at = addresses.indexOf(address);
-  if (at === NOT_FOUND) {
-    return null;
-  }
-  return addresses[at + STEPS.next] ?? null;
+  return addresses[addresses.indexOf(address) + STEPS.next] ?? null;
 }
 
 function nextOrMore(earlier: InboxKeys["earlier"]): Act {

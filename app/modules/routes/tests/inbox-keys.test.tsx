@@ -1,9 +1,9 @@
 import { INBOX, focusedHref, narrowWindow, pressed, rowAddresses, threadsWithReplies } from "./inbox-keys.ts";
 import { expect, it } from "vitest";
 import { inConversation, inThread } from "./regions.ts";
+import { screen, waitFor } from "@testing-library/react";
 import { newIdentity } from "./identities.ts";
 import { openWithClockStopped } from "./clock.ts";
-import { screen } from "@testing-library/react";
 
 const NONE = 0;
 const THREE = 3;
@@ -26,6 +26,31 @@ it("j and k (or the down and up arrows) step through the rows, from the first wi
     [INBOX, first, first, second, first],
     [second, third, third, second],
     [third, third, second, first, first],
+  ]);
+
+  unmount();
+});
+
+it("j or ↓ on the last Earlier row read so far reads the next page and moves on to the row after", {
+  timeout: 8000,
+}, async () => {
+  expect.hasAssertions();
+
+  const channel = "web-inbox-keys-more";
+  const { parents, reader } = await threadsWithReplies({ channel, read: THREE, unread: NONE });
+  const [, second = ""] = parents.map((parent) => `#/inbox/${channel}/${String(parent.id)}/`);
+  const unmount = openWithClockStopped({ client: reader, hash: INBOX, pageSize: ONE });
+  const [first = ""] = await rowAddresses({ count: ONE, label: "Earlier" });
+  const stepped = [pressed("j"), pressed("ArrowDown"), focusedHref()];
+  const moved = await waitFor(() => {
+    expect(focusedHref()).not.toBe(first);
+
+    return [focusedHref(), globalThis.location.hash];
+  });
+
+  expect([stepped, moved.map((href) => String(href).startsWith(second))]).toStrictEqual([
+    [first, first, first],
+    [true, true],
   ]);
 
   unmount();
