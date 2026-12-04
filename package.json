@@ -75,6 +75,7 @@
     "web:slow": "node scripts/web-slow.ts",
     "coverage:raise": "vitest run --coverage --coverage.thresholds.autoUpdate=true",
     "test:watch": "vitest",
+    "test:whole-repo": "vitest run --project=whole-repo",
     "browser": "playwright test",
     "browser:flaky": "node scripts/browser-flaky.ts",
     "browser:slow": "node scripts/browser-slow.ts",
