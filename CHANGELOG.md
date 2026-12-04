@@ -1,5 +1,13 @@
 # @ai-hero/cookout
 
+## 0.17.2
+
+### Patch Changes
+
+- Work that landed without a changeset:
+  - Inbox: page Earlier in as it nears its end (#1148) (#1160)
+  - Spawn-based CLI tests run a CLI bundled once per test run (#1158) (#1161)
+
 ## 0.17.1
 
 ### Patch Changes
