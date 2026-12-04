@@ -25,9 +25,7 @@ export function EarlierMore(props: EarlierMoreProps): ReactNode {
     return (
       <>
         <Alert>{`Couldn't load more (${more.code}): ${more.message}`}</Alert>
-        <MoreButton loading={false} onClick={handleLoadMore}>
-          {TEXT.retry}
-        </MoreButton>
+        <MoreButton onClick={handleLoadMore}>{TEXT.retry}</MoreButton>
       </>
     );
   }

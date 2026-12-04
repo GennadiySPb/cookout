@@ -112,6 +112,26 @@ function historyInFlight(reader: CookoutClient): InFlight {
   };
 }
 
+interface Counted {
+  readonly client: CookoutClient;
+  readonly asked: () => number;
+}
+
+function historyCounted(reader: CookoutClient): Counted {
+  let asked = NONE;
+  return {
+    asked: () => asked,
+    client: {
+      ...reader,
+      inboxHistory: async (query) => {
+        asked += ONE;
+        const page = await reader.inboxHistory(query);
+        return page;
+      },
+    },
+  };
+}
+
 interface Opening {
   readonly client: CookoutClient;
   readonly pageSize: number;
@@ -137,6 +157,7 @@ async function earlierOpened({ client, pageSize }: Opening): Promise<EarlierOpen
 
 export {
   earlierOpened,
+  historyCounted,
   historyInFlight,
   historyRefusedAfter,
   historyRefusedOnceAfter,

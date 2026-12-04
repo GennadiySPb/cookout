@@ -2,6 +2,7 @@ import { INBOX, focusedHref, narrowWindow, pressed, rowAddresses, threadsWithRep
 import { expect, it } from "vitest";
 import { inConversation, inThread } from "./regions.ts";
 import { screen, waitFor } from "@testing-library/react";
+import { historyCounted } from "./earlier-history.ts";
 import { newIdentity } from "./identities.ts";
 import { openWithClockStopped } from "./clock.ts";
 
@@ -52,6 +53,23 @@ it("j or ↓ on the last Earlier row read so far reads the next page and moves o
     [first, first, first],
     [true, true],
   ]);
+
+  unmount();
+});
+
+it("↓ twice on the last Earlier row, before its next page comes, reads that page once", { timeout: 8000 }, async () => {
+  expect.hasAssertions();
+
+  const { reader } = await threadsWithReplies({ channel: "web-inbox-keys-more-once", read: TWO, unread: NONE });
+  const history = historyCounted(reader);
+  const unmount = openWithClockStopped({ client: history.client, hash: INBOX, pageSize: ONE });
+  const [first = ""] = await rowAddresses({ count: ONE, label: "Earlier" });
+  const keys = [pressed("j"), pressed("ArrowDown"), pressed("ArrowDown")];
+  await waitFor(() => {
+    expect(focusedHref()).not.toBe(first);
+  });
+
+  expect([keys.length, history.asked()]).toStrictEqual([THREE, TWO]);
 
   unmount();
 });
