@@ -55,6 +55,7 @@ export default defineConfig({
         extends: true,
         test: {
           exclude: ["app/**/*.browser.test.ts", ...postgresFiles, ...s3Files, ...wholeRepoFiles],
+          globalSetup: ["./scripts/cli-test-setup.ts"],
           include: [
             "app/**/*.test.ts",
             "packages/handler-example/app/**/*.test.ts",
