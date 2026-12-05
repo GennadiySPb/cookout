@@ -1,5 +1,11 @@
 # @ai-hero/cookout
 
+## 0.18.0
+
+### Minor Changes
+
+- 8296861: Change a channel's description after it's created: `cookout channel update <name> --description <text>` (or `--clear-description`), `client.updateChannel(name, { description })` and `PATCH /v1/channels/:name`, for an admin or the channel's creator. The web UI shows the new description at once.
+
 ## 0.17.2
 
 ### Patch Changes
