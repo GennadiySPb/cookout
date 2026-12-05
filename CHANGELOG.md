@@ -1,5 +1,15 @@
 # @ai-hero/cookout
 
+## 0.19.0
+
+### Minor Changes
+
+- ac1f09b: The web UI treats a page with no input for 2 minutes as idle, even while it's visible and focused, and marks nothing read until the next pointer move, click, key, wheel, scroll or touch.
+
+### Patch Changes
+
+- 2ae0d40: The web UI's session cookie now lasts as long as its Login does unused (90 days), renewed on each page load, instead of ending when the browser closes, so a web Login no longer ends far sooner than a terminal one.
+
 ## 0.18.0
 
 ### Minor Changes
