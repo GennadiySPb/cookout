@@ -1,5 +1,11 @@
 # @ai-hero/cookout
 
+## 0.20.1
+
+### Patch Changes
+
+- dfe8d42: `cookout avatar set <path> --for <agent>` sets the avatar of an agent you own, such as a no-reply agent, which can't join to set its own.
+
 ## 0.20.0
 
 ### Minor Changes
