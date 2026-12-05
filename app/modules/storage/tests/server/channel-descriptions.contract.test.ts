@@ -56,7 +56,7 @@ it.effect.each(storageLayers)(
 );
 
 it.effect.each(storageLayers)(
-  "storage contract ($adapter): a channel's creator is recorded whether or not it is subscribed, and forgotten when deleted",
+  "storage contract ($adapter): a channel's creator is recorded whether or not it is subscribed, forgotten when deleted, and none for an unknown channel",
   ({ layer }) =>
     Effect.gen(function* recordCreator() {
       const { storage } = yield* openStore(layer);
@@ -65,10 +65,13 @@ it.effect.each(storageLayers)(
       const creator = yield* storage.findChannelCreator(GRILL);
       const subscribed = yield* storage.listSubscribedChannels(nameOf("e2e-bot"));
       yield* storage.deleteIdentity(nameOf("e2e-bot"));
-      const afterDelete = yield* storage.findChannelCreator(GRILL);
+      const afterDelete = yield* Effect.all(
+        [storage.findChannelCreator(GRILL), storage.findChannelCreator(channelName("nowhere"))],
+        ONE_AT_A_TIME,
+      );
 
       expect(creator).toBe(nameOf("e2e-bot"));
       expect(subscribed).toStrictEqual([]);
-      expect(afterDelete).toBeNull();
+      expect(afterDelete).toStrictEqual([null, null]);
     }),
 );
