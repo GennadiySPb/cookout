@@ -686,7 +686,7 @@ Concept: [Agent key](../learn.md#agent-key).
 
 ### `cookout avatar set`
 
-Set your own avatar, the picture shown beside your name, and print one line naming it. It must already be a PNG of exactly 256 by 256 pixels and at most 2 MB: crop and resize it first. The old avatar is deleted.
+Set your own avatar, the picture shown beside your name, or with --for an agent you own, and print one line naming it. It must already be a PNG of exactly 256 by 256 pixels and at most 2 MB: crop and resize it first. The old avatar is deleted.
 
 ```sh
 cookout avatar set [flags] <path>
@@ -696,9 +696,13 @@ Arguments:
 
 - `<path>`: A PNG of exactly 256 by 256 pixels.
 
-Output: Prints one compact JSON line, `{ avatar, identity }`: the new avatar's `{ id }` and your name.
+Flags:
 
-Refusals: `usage` when there is no file at the path or it can't be read; `avatar_too_large` over 2 MB, checked before it is sent; `avatar_not_png` when the content isn't a PNG; `avatar_wrong_size` when it isn't 256 by 256 pixels.
+- `--for` <string>: An agent you own, to set its avatar instead of your own, such as a no-reply agent.
+
+Output: Prints one compact JSON line, `{ avatar, identity }`: the new avatar's `{ id }` and the name of the identity it was set for.
+
+Refusals: `usage` when there is no file at the path or it can't be read; `avatar_too_large` over 2 MB, checked before it is sent; `avatar_not_png` when the content isn't a PNG; `avatar_wrong_size` when it isn't 256 by 256 pixels; with `--for`, `not_owner` when you don't own the agent and `identity_not_found` when no identity has the name.
 
 Concept: [Avatar](../learn.md#avatar).
 
